@@ -10,6 +10,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Escape the API error message and validate the pricing and ticket URLs (http/https/mailto only) before they reach the DOM, and restrict the accent colour to a plain CSS colour. Closes latent injection points on the error and pinned-comment paths; covered by regression tests.
 
 ### Added
+- Custom launcher icon: when a site uploads its own SVG, the widget shows it from the API-served (sanitized) URL via an <img>, never parsing SVG markup itself.
 - First open-source release: the Notedis widget extracted as a standalone,
   self-hostable package (npm `@daringdesigns/notedis-widget`, Composer
   `daringdesigns/notedis-widget`).

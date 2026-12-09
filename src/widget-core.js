@@ -439,9 +439,11 @@ export function boot() {
                 font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif;
                 border: 1px solid rgba(255, 255, 255, 0.1);
             " title="${h('launcher')}" data-icon="${siteIcon}">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${launcherIcons[siteIcon]}"></path>
-                </svg>
+                ${siteIconUrl
+                    ? `<img src="${escapeHtml(siteIconUrl)}" alt="" width="24" height="24" style="display:block;" />`
+                    : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${launcherIcons[siteIcon] || launcherIcons.pencil}"></path>
+                </svg>`}
             </div>
         `;
 
@@ -2827,6 +2829,10 @@ export function boot() {
 
     // The launcher button's picture. Sites that have not chosen keep the pencil.
     let siteIcon = 'pencil';
+    // A site may upload its own SVG; the API serves it, already sanitized, at a
+    // URL. The widget references the URL in an <img>, never the SVG markup, so it
+    // does not parse untrusted SVG.
+    let siteIconUrl = null;
 
     // Pinned comments are a beta feature each site opts into from its settings.
     let sitePins = false;
@@ -2933,6 +2939,11 @@ export function boot() {
 
                 if (Object.prototype.hasOwnProperty.call(launcherIcons, data.icon)) {
                     siteIcon = data.icon;
+                } else if (data.icon === 'custom' && safeUrl(data.icon_url)) {
+                    // The site uploaded its own picture; show it from the URL the
+                    // API serves it at.
+                    siteIcon = 'custom';
+                    siteIconUrl = safeUrl(data.icon_url);
                 }
 
                 sitePins = data.pins === true;

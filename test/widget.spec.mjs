@@ -218,6 +218,39 @@ test('does not execute script from a malicious API error response', async ({ pag
   expect(dialogs).toEqual([]);
 });
 
+test('shows a custom launcher icon as an <img> from its URL', async ({ page }) => {
+  stub = await startStubServer({
+    distDir,
+    siteOverrides: { icon: 'custom', icon_url: 'https://cdn.example.com/icon.svg' },
+  });
+
+  await page.goto(`${stub.origin}/`);
+  const button = page.locator('#notedis-button');
+  await expect(button).toBeVisible();
+
+  const img = button.locator('img');
+  await expect(img).toHaveCount(1);
+  await expect(img).toHaveAttribute('src', 'https://cdn.example.com/icon.svg');
+  // No built-in SVG path is rendered when a custom icon is used.
+  await expect(button.locator('svg')).toHaveCount(0);
+});
+
+test('ignores a javascript: custom icon URL and falls back to a built-in icon', async ({ page }) => {
+  stub = await startStubServer({
+    distDir,
+    siteOverrides: { icon: 'custom', icon_url: 'javascript:window.__xss=9' },
+  });
+
+  await page.goto(`${stub.origin}/`);
+  const button = page.locator('#notedis-button');
+  await expect(button).toBeVisible();
+
+  // The unsafe URL is rejected: no <img>, the built-in SVG is shown, no script ran.
+  await expect(button.locator('img')).toHaveCount(0);
+  await expect(button.locator('svg')).toHaveCount(1);
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+});
+
 test('does not follow a javascript: ticket URL on a pinned comment', async ({ page }) => {
   stub = await startStubServer({
     distDir,

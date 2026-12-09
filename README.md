@@ -120,7 +120,7 @@ hosts that place individual files on different paths.
 
 Some behaviour is controlled per-site from the [Notedis dashboard](https://notedis.com),
 not from `notedisConfig`: the widget reads them from `GET {apiUrl}/api/site/status`
-at startup. These include the launcher icon, the widget language and fallback,
+at startup. These include the launcher icon (a built-in one or your own uploaded SVG), the widget language and fallback,
 which optional ticket fields show (title, category, priority), whether
 pinned-comment mode is on, and whether to capture the page as an image. You set
 them where you manage the site; the widget just reflects them.
