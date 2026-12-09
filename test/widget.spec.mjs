@@ -219,10 +219,10 @@ test('does not execute script from a malicious API error response', async ({ pag
 });
 
 test('shows a custom launcher icon as an <img> from its URL', async ({ page }) => {
-  stub = await startStubServer({
-    distDir,
-    siteOverrides: { icon: 'custom', icon_url: 'https://cdn.example.com/icon.svg' },
-  });
+  stub = await startStubServer({ distDir, siteOverrides: { icon: 'custom' } });
+  const iconUrl = `${stub.origin}/custom-icon.svg`;
+  // The icon URL is the stub origin, known only after it starts.
+  await stub.setSiteOverride('icon_url', iconUrl);
 
   await page.goto(`${stub.origin}/`);
   const button = page.locator('#notedis-button');
@@ -230,9 +230,23 @@ test('shows a custom launcher icon as an <img> from its URL', async ({ page }) =
 
   const img = button.locator('img');
   await expect(img).toHaveCount(1);
-  await expect(img).toHaveAttribute('src', 'https://cdn.example.com/icon.svg');
+  await expect(img).toHaveAttribute('src', iconUrl);
   // No built-in SVG path is rendered when a custom icon is used.
   await expect(button.locator('svg')).toHaveCount(0);
+});
+
+test('renders the Jot mascot launcher when the site selects it', async ({ page }) => {
+  stub = await startStubServer({ distDir, siteOverrides: { icon: 'jot' } });
+
+  await page.goto(`${stub.origin}/`);
+  const button = page.locator('#notedis-button');
+  await expect(button).toBeVisible();
+  await expect(button).toHaveAttribute('data-icon', 'jot');
+
+  // The Jot figure replaces the round button: transparent background, and its
+  // own SVG groups are present.
+  await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(button.locator('svg .notedis-jot-figure')).toHaveCount(1);
 });
 
 test('ignores a javascript: custom icon URL and falls back to a built-in icon', async ({ page }) => {

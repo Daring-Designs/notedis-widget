@@ -416,6 +416,104 @@ export function boot() {
         flag: 'M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9',
     };
 
+    // Pictures that stand in for the whole button instead of sitting on the
+    // round one. Jot is the Notedis mascot: he bobs, blinks, and hops when
+    // pointed at, unless the visitor has asked for less motion.
+    const launcherFigures = {
+        jot: `
+            <style>
+                @keyframes notedis-jot-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+                @keyframes notedis-jot-blink { 0%, 92%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+                @keyframes notedis-jot-hop { 0%, 100% { transform: translateY(0) scale(1, 1); } 20% { transform: translateY(1.5px) scale(1.06, 0.92); } 55% { transform: translateY(-6px) scale(0.97, 1.04); } 80% { transform: translateY(0) scale(1.03, 0.97); } }
+                @keyframes notedis-jot-step { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+                #notedis-button .notedis-jot-figure { transform-box: fill-box; transform-origin: 50% 100%; animation: notedis-jot-bob 3.2s ease-in-out infinite; }
+                #notedis-button .notedis-jot-eyes { transform-box: fill-box; transform-origin: 50% 50%; animation: notedis-jot-blink 5s ease-in-out infinite; }
+                #notedis-button .notedis-jot-leg { transform-box: fill-box; }
+                #notedis-button:hover .notedis-jot-figure { animation: notedis-jot-hop 0.6s ease-in-out infinite; }
+                #notedis-button:hover .notedis-jot-leg { animation: notedis-jot-step 0.3s ease-in-out infinite; }
+                #notedis-button:hover .notedis-jot-leg + .notedis-jot-leg { animation-delay: 0.15s; }
+                @media (prefers-reduced-motion: reduce) {
+                    #notedis-button .notedis-jot-figure, #notedis-button .notedis-jot-eyes, #notedis-button .notedis-jot-leg { animation: none !important; }
+                }
+            </style>
+            <svg width="56" height="56" viewBox="0 0 56 56" fill="none" aria-hidden="true" style="overflow: visible; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.25));">
+                <g class="notedis-jot-figure">
+                    <g stroke-linecap="round" stroke-linejoin="round">
+                        <g class="notedis-jot-leg">
+                            <path d="M21 43v7h-3.5" stroke="#14140F" stroke-width="4.4"></path>
+                            <path d="M21 43v7h-3.5" stroke="#FFFFFF" stroke-width="2.4"></path>
+                        </g>
+                        <g class="notedis-jot-leg">
+                            <path d="M35 43v7h3.5" stroke="#14140F" stroke-width="4.4"></path>
+                            <path d="M35 43v7h3.5" stroke="#FFFFFF" stroke-width="2.4"></path>
+                        </g>
+                    </g>
+                    <path d="M14 5h23l10 10v24a5 5 0 0 1-5 5H14a5 5 0 0 1-5-5V10a5 5 0 0 1 5-5z" fill="#FAF18C" stroke="#14140F" stroke-width="1.4" stroke-linejoin="round"></path>
+                    <path d="M37 5v6a4 4 0 0 0 4 4h6z" fill="#D9CF4F" stroke="#14140F" stroke-width="1.4" stroke-linejoin="round"></path>
+                    <g class="notedis-jot-eyes">
+                        <ellipse cx="21.5" cy="25.5" rx="2.2" ry="3" fill="#14140F"></ellipse>
+                        <ellipse cx="34.5" cy="25.5" rx="2.2" ry="3" fill="#14140F"></ellipse>
+                        <circle cx="22.3" cy="24.3" r="0.8" fill="#FFFFFF"></circle>
+                        <circle cx="35.3" cy="24.3" r="0.8" fill="#FFFFFF"></circle>
+                    </g>
+                    <path d="M24.5 32.5q3.5 3 7 0" stroke="#14140F" stroke-width="1.8" stroke-linecap="round"></path>
+                </g>
+            </svg>
+        `,
+    };
+
+    const roundShadow = '0 10px 25px -5px rgba(59, 130, 246, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.05)';
+    const roundShadowLifted = '0 20px 25px -5px rgba(59, 130, 246, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.1)';
+
+    // Whether the site's picture stands in for the whole button (Jot, or the
+    // site's own upload) instead of sitting on the round coloured one.
+    function launcherIsFigure() {
+        return siteIcon === 'custom' || Object.prototype.hasOwnProperty.call(launcherFigures, siteIcon);
+    }
+
+    // Draw the launcher for the site's chosen picture. It is called again
+    // with the pencil if the site's own picture cannot be loaded.
+    function drawLauncher(button) {
+        const figure = launcherIsFigure();
+
+        button.dataset.icon = siteIcon;
+        button.style.background = figure ? 'transparent' : safeColor(config.color);
+        button.style.borderRadius = figure ? '0' : '50%';
+        button.style.border = figure ? 'none' : '1px solid rgba(255, 255, 255, 0.1)';
+        button.style.boxShadow = figure ? 'none' : roundShadow;
+
+        if (siteIcon === 'custom') {
+            // The site's own picture is only ever shown as an image, where
+            // nothing inside the file can run, and its address is set as a
+            // property rather than written into markup.
+            const picture = document.createElement('img');
+            picture.alt = '';
+            picture.width = 56;
+            picture.height = 56;
+            picture.style.cssText = 'width: 56px; height: 56px; object-fit: contain; display: block; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.25));';
+            picture.addEventListener('error', () => {
+                siteIcon = 'pencil';
+                drawLauncher(button);
+            });
+            picture.src = siteIconUrl;
+            button.replaceChildren(picture);
+
+            return;
+        }
+
+        if (figure) {
+            button.innerHTML = launcherFigures[siteIcon];
+
+            return;
+        }
+
+        button.innerHTML = `
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${launcherIcons[siteIcon] || launcherIcons.pencil}"></path>
+            </svg>
+        `;
+    }
+
     // Create the widget button with enhanced styling
     function createWidget() {
         widget = document.createElement('div');
@@ -427,37 +525,36 @@ export function boot() {
                 ${config.position.includes('right') ? 'right: 20px;' : 'left: 20px;'}
                 width: 56px;
                 height: 56px;
-                background: ${safeColor(config.color)};
-                border-radius: 50%;
                 cursor: pointer;
-                box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
                 z-index: 99999999999999;
                 display: flex;
                 align-items: center;
                 justify-content: center;
                 transition: all 0.2s ease;
                 font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif;
-                border: 1px solid rgba(255, 255, 255, 0.1);
-            " title="${h('launcher')}" data-icon="${siteIcon}">
-                ${siteIconUrl
-                    ? `<img src="${escapeHtml(siteIconUrl)}" alt="" width="24" height="24" style="display:block;" />`
-                    : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${launcherIcons[siteIcon] || launcherIcons.pencil}"></path>
-                </svg>`}
-            </div>
+            " title="${h('launcher')}"></div>
         `;
 
         document.body.appendChild(widget);
+
+        const launcherButton = widget.querySelector('#notedis-button');
+        drawLauncher(launcherButton);
 
         // Add enhanced hover effects
         const button = widget.querySelector('#notedis-button');
         button.addEventListener('mouseenter', () => {
             button.style.transform = 'scale(1.05) translateY(-2px)';
-            button.style.boxShadow = '0 20px 25px -5px rgba(59, 130, 246, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.1)';
+
+            if (!launcherIsFigure()) {
+                button.style.boxShadow = roundShadowLifted;
+            }
         });
         button.addEventListener('mouseleave', () => {
             button.style.transform = 'scale(1) translateY(0)';
-            button.style.boxShadow = '0 10px 25px -5px rgba(59, 130, 246, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.05)';
+
+            if (!launcherIsFigure()) {
+                button.style.boxShadow = roundShadow;
+            }
         });
 
         // Add click handler
@@ -2937,7 +3034,8 @@ export function boot() {
                     siteCapture = 'page';
                 }
 
-                if (Object.prototype.hasOwnProperty.call(launcherIcons, data.icon)) {
+                if (Object.prototype.hasOwnProperty.call(launcherIcons, data.icon)
+                    || Object.prototype.hasOwnProperty.call(launcherFigures, data.icon)) {
                     siteIcon = data.icon;
                 } else if (data.icon === 'custom' && safeUrl(data.icon_url)) {
                     // The site uploaded its own picture; show it from the URL the

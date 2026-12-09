@@ -13,9 +13,44 @@
         return;
     }
 
-    // Every visitor-facing string comes from the widget's translations through
-    // api.t(), so pinned-comment mode localizes with the rest of the UI.
+    // Visitor-facing strings come from the widget's translations through
+    // api.t(), so pinned-comment mode localizes with the rest of the UI. The
+    // pin* keys are carried here as an English fallback too: if an older cached
+    // widget.js is paired with this file, its t() returns the key unchanged, and
+    // translate() then uses the English text below instead of showing a raw key.
+    const englishFallback = {
+        pinScreenshotInstead: 'Send a screenshot instead',
+        pinHint: 'Click anywhere on the page to leave a comment',
+        pinViewing: 'Pinned comments on this page',
+        pinAddComment: 'Add a comment',
+        pinDone: 'Done',
+        pinPlaceholder: 'What should change here?',
+        pinEmailPlaceholder: 'Your email',
+        pinSend: 'Send',
+        pinSending: 'Sending…',
+        pinCancel: 'Cancel',
+        pinSent: 'Comment sent',
+        pinFailed: 'The comment could not be sent. Please try again.',
+        pinNeedMessage: 'Write a comment first.',
+        pinNeedEmail: 'Enter your email so we can reply.',
+        pinMoved: 'This page has changed since the comment was left, so the pin may have moved.',
+        pinYours: 'Your comment',
+        pinHidden: 'Open this ticket in Notedis to read the comment.',
+        pinOpenTicket: 'Open ticket',
+        pinClose: 'Close',
+        pinMissing: 'That pinned comment is no longer open on this page.',
+    };
+
     let api = null;
+
+    // Translate through the widget, falling back to the English above when the
+    // widget does not know a key (an older cached widget.js paired with this
+    // file). api.t() returns the key itself on a miss.
+    function translate(key) {
+        const text = api.t(key);
+        return text === key && key in englishFallback ? englishFallback[key] : text;
+    }
+
     let mode = null; // 'comment' while placing pins, 'view' while only showing them
     let pins = [];
     let draft = null;
@@ -285,7 +320,7 @@
         marker.id = `notedis-pin-${pin.id || 'draft'}`;
         marker.setAttribute('data-notedis-pin', pin.id || 'draft');
         marker.setAttribute('data-anchored', spot.anchored ? 'true' : 'false');
-        marker.title = spot.anchored ? '' : api.t('pinMoved');
+        marker.title = spot.anchored ? '' : translate('pinMoved');
         marker.textContent = label;
 
         if (!isDraft) {
@@ -402,7 +437,7 @@
             font:400 14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;`;
 
         const meta = [
-            pin.author || (mine ? api.t('pinYours') : null),
+            pin.author || (mine ? translate('pinYours') : null),
             pin.created_at || (mine && mine.at) ? new Date(pin.created_at || mine.at).toLocaleDateString() : null,
             pin.category && pin.category !== 'general' ? pin.category : null,
             pin.priority ? pin.priority : null,
@@ -416,7 +451,7 @@
 
         info.appendChild(message
             ? line(message, 'white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;')
-            : line(api.t('pinHidden'), 'color:#6b7280;'));
+            : line(translate('pinHidden'), 'color:#6b7280;'));
 
         const actions = document.createElement('div');
         actions.style.cssText = 'display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:10px;';
@@ -433,12 +468,12 @@
             link.href = ticketUrl;
             link.target = '_blank';
             link.rel = 'noopener';
-            link.textContent = `${api.t('pinOpenTicket')} ↗`;
+            link.textContent = `${translate('pinOpenTicket')} ↗`;
             link.style.cssText = 'color:#111827;font-size:13px;font-weight:500;text-decoration:underline;text-underline-offset:3px;';
             actions.appendChild(link);
         }
 
-        const close = button(api.t('pinClose'), 'notedis-pin-info-close', false);
+        const close = button(translate('pinClose'), 'notedis-pin-info-close', false);
         close.style.background = '#f3f4f6';
         close.style.color = '#111827';
         close.addEventListener('click', closeInfo);
@@ -576,19 +611,19 @@
 
         const label = document.createElement('span');
         label.id = 'notedis-pin-bar-label';
-        label.textContent = mode === 'comment' ? api.t('pinHint') : api.t('pinViewing');
+        label.textContent = mode === 'comment' ? translate('pinHint') : translate('pinViewing');
         label.setAttribute('data-highlighted', highlightedId || '');
         bar.appendChild(label);
 
         if (mode === 'comment') {
-            const screenshot = button(api.t('pinScreenshotInstead'), 'notedis-pin-screenshot', false);
+            const screenshot = button(translate('pinScreenshotInstead'), 'notedis-pin-screenshot', false);
             screenshot.addEventListener('click', () => {
                 stop();
                 api.openFeedbackModal();
             });
             bar.appendChild(screenshot);
         } else {
-            const add = button(api.t('pinAddComment'), 'notedis-pin-add', false);
+            const add = button(translate('pinAddComment'), 'notedis-pin-add', false);
             add.addEventListener('click', () => {
                 highlightedId = null;
                 outline.style.display = 'none';
@@ -597,7 +632,7 @@
             bar.appendChild(add);
         }
 
-        const done = button(api.t('pinDone'), 'notedis-pin-done', true);
+        const done = button(translate('pinDone'), 'notedis-pin-done', true);
         done.addEventListener('click', stop);
         bar.appendChild(done);
 
@@ -665,7 +700,7 @@
             box-shadow:0 20px 40px rgba(0,0,0,.3);
             font:400 14px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;`;
 
-        const message = field('textarea', 'notedis-pin-message', api.t('pinPlaceholder'));
+        const message = field('textarea', 'notedis-pin-message', translate('pinPlaceholder'));
         message.rows = 3;
         message.maxLength = 2000;
         popover.appendChild(message);
@@ -673,7 +708,7 @@
         let email = null;
 
         if (!api.getRememberedEmail()) {
-            email = field('input', 'notedis-pin-email', api.t('pinEmailPlaceholder'));
+            email = field('input', 'notedis-pin-email', translate('pinEmailPlaceholder'));
             email.type = 'email';
             email.autocomplete = 'email';
             popover.appendChild(email);
@@ -690,12 +725,12 @@
         const actions = document.createElement('div');
         actions.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;';
 
-        const cancel = button(api.t('pinCancel'), 'notedis-pin-cancel', false);
+        const cancel = button(translate('pinCancel'), 'notedis-pin-cancel', false);
         cancel.style.background = '#f3f4f6';
         cancel.style.color = '#111827';
         cancel.addEventListener('click', closePopover);
 
-        const send = button(api.t('pinSend'), 'notedis-pin-send', true);
+        const send = button(translate('pinSend'), 'notedis-pin-send', true);
         // requestSubmit is missing from Safari before 16; a submit event does the same job here.
         send.addEventListener('click', () => (popover.requestSubmit
             ? popover.requestSubmit()
@@ -714,7 +749,7 @@
         const fail = (reason) => {
             error.textContent = reason;
             error.style.display = 'block';
-            send.textContent = api.t('pinSend');
+            send.textContent = translate('pinSend');
             send.style.pointerEvents = '';
         };
 
@@ -730,15 +765,15 @@
             const address = email ? email.value.trim() : api.getRememberedEmail();
 
             if (!body) {
-                return fail(api.t('pinNeedMessage'));
+                return fail(translate('pinNeedMessage'));
             }
 
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
-                return fail(api.t('pinNeedEmail'));
+                return fail(translate('pinNeedEmail'));
             }
 
             error.style.display = 'none';
-            send.textContent = api.t('pinSending');
+            send.textContent = translate('pinSending');
             send.style.pointerEvents = 'none';
             sending = true;
 
@@ -747,11 +782,11 @@
                 sending = false;
                 api.rememberEmail(address);
                 closePopover();
-                api.showToast(api.t('pinSent'), 'success');
+                api.showToast(translate('pinSent'), 'success');
                 await loadPins();
             } catch (problem) {
                 sending = false;
-                fail(problem.message || api.t('pinFailed'));
+                fail(problem.message || translate('pinFailed'));
             }
         });
 
@@ -930,7 +965,7 @@
         });
 
         if (!response.ok) {
-            let reason = api.t('pinFailed');
+            let reason = translate('pinFailed');
 
             try {
                 reason = (await response.json()).message || reason;
@@ -1121,7 +1156,7 @@
         const pin = pins.find((candidate) => candidate.id === id);
 
         if (!pin) {
-            api.showToast(api.t('pinMissing'), 'error');
+            api.showToast(translate('pinMissing'), 'error');
             return;
         }
 
@@ -1131,7 +1166,7 @@
             spot.element.scrollIntoView({ block: 'center', inline: 'nearest' });
         } else {
             window.scrollTo({ top: Math.max(0, pin.page_y - window.innerHeight / 2) });
-            api.showToast(api.t('pinMoved'), 'info');
+            api.showToast(translate('pinMoved'), 'info');
         }
 
         draw();

@@ -68,6 +68,13 @@ export function startStubServer({ distDir, siteOverrides = {}, extraLocales = {}
       return response.end(JSON.stringify({ ok: true, id: `TEST-${submissions.length}` }));
     }
 
+    // A tiny valid SVG, for testing the custom launcher icon (served same-origin
+    // so it actually loads).
+    if (pathname === '/custom-icon.svg') {
+      response.writeHead(200, { 'Content-Type': 'image/svg+xml' });
+      return response.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#333"/></svg>');
+    }
+
     if (pathname === '/api/site/pins') {
       response.writeHead(200, { 'Content-Type': contentTypes['.json'] });
       return response.end(JSON.stringify({ pins }));
@@ -117,6 +124,9 @@ export function startStubServer({ distDir, siteOverrides = {}, extraLocales = {}
       resolve({
         origin: `http://localhost:${actualPort}`,
         submissions,
+        // Override a site/status field after the origin is known (e.g. a custom
+        // icon URL that must point at this server).
+        setSiteOverride: (key, value) => { site[key] = value; },
         close: () => new Promise((done) => server.close(done)),
       });
     });

@@ -52,7 +52,7 @@ npm install @daringdesigns/notedis-widget     # Node / bundler consumers
 composer require daringdesigns/notedis-widget  # PHP / Laravel / Statamic / Craft
 ```
 
-Or copy `dist/js` into your own public assets.
+Or copy the `dist` directory into your own public assets (see Self-hosted below).
 
 ## What ships
 

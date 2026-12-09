@@ -4,6 +4,14 @@ All notable changes to this package are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-09
+
+### Added
+- The Jot mascot launcher (animated) and the site's own uploaded SVG icon, matching the notedis.com widget. A custom icon loads from its URL as an <img> and falls back to a built-in icon if it cannot load.
+
+### Fixed
+- Ship locales/ and NOTICE in the npm package; lower the PHP floor to >=8.0.2 for the Craft plugin; pinned-comment mode carries an English fallback so a stale cached widget never shows raw keys.
+
 ## [1.0.0] - 2026-12-09
 
 ### Security
