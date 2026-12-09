@@ -14,10 +14,11 @@ account or any training — they point at the problem, and you get a ticket.
   — each site has a public `siteKey` you pass to the widget.
 
 This repository is the single source for the widget that the notedis.com app, the
-Craft plugin, the Statamic addon, and the WordPress plugin all build from. It
-carries the widget script, its language files, pinned-comment mode, and the two
-helper libraries it needs, so a host serves everything from its own domain and
-the widget loads **nothing from a third-party CDN**.
+Craft plugin, and the Statamic addon build from. (The WordPress plugin ships its
+own copy for now.) It carries the widget script, its language files,
+pinned-comment mode, and the two helper libraries it needs, so a host serves
+everything from its own domain and the widget loads **nothing from a third-party
+CDN**.
 
 Both bundled libraries are MIT licensed:
 

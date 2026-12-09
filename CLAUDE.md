@@ -8,7 +8,8 @@ not obvious from a single file.
 
 The [Notedis](https://notedis.com) visual-feedback widget as a standalone,
 self-hostable package. It is the single source for the widget used by the
-notedis.com app and the Craft, Statamic and WordPress integrations. The widget
+notedis.com app and the Craft and Statamic integrations (the WordPress plugin
+still ships its own copy). The widget
 is a plain browser IIFE that injects UI into any host page, captures and
 annotates a screenshot (or drops a pin), and POSTs a ticket to the Notedis API.
 
