@@ -4,6 +4,11 @@ All notable changes to this package are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.2] - 2026-12-09
+
+### Fixed
+- Build the widget with the esbuild minifier instead of Vite 8's oxc minifier, which produced broken output that threw a runtime TypeError on some pages. Added a page-error guard to the browser tests so a broken minifier build fails the suite.
+
 ## [1.0.1] - 2026-12-09
 
 ### Added

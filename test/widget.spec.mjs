@@ -16,12 +16,22 @@ function messagesFor(code) {
 }
 
 let stub;
+let pageErrors;
+
+// Every test fails on an uncaught page error. A broken minifier build (for
+// example a mangled variable in a focus() path) throws at runtime without
+// changing any assertion, so this guard is what catches it.
+test.beforeEach(async ({ page }) => {
+  pageErrors = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+});
 
 test.afterEach(async () => {
   if (stub) {
     await stub.close();
     stub = null;
   }
+  expect(pageErrors, `uncaught page errors: ${pageErrors.join('; ')}`).toEqual([]);
 });
 
 test('self-hosts every asset, leaking no request to another origin', async ({ page }) => {

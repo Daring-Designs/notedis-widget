@@ -22,7 +22,7 @@ export default defineConfig({
     target: 'es2019',
     emptyOutDir: false,
     outDir: 'dist/js',
-    minify: 'oxc',
+    minify: 'esbuild',
     lib: {
       entry: resolve(root, selected.input),
       formats: ['iife'],
