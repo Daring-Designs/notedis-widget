@@ -1,76 +1,64 @@
-// Build dist/ from src/ and lib/, in the layout the widget's default asset
-// paths expect:
-//   dist/js/widget.js, widget-pins.js, widget-lang/<code>.js, vendor/<lib>
+// Build dist/ — the only supported way to produce it.
 //
-// Our own scripts (the widget, pinned-comment mode, and each language file) are
-// minified with esbuild so the published files ship small. The two vendored
-// libraries are copied as-is: ua-parser is already minified, and
-// modern-screenshot keeps its license banner. Every script is syntax-checked
-// before and after minifying. Pass --check to validate without writing dist/.
-import { readdirSync, mkdirSync, copyFileSync, rmSync, existsSync, readFileSync, writeFileSync, statSync } from 'node:fs';
+//   1. Validate the locales (every locale matches English's keys).
+//   2. Clear dist/ and lay down the companion files: vendor libraries, and
+//      every locale as both a widget-lang/<code>.js script (what the widget
+//      loads at runtime) and a <code>.json file (what the Notedis app reads).
+//   3. Bundle src/widget.entry.js and src/widget-pins.entry.js with Vite, each
+//      a minified IIFE at its expected name in dist/js.
+//
+// Run with `node build.mjs`. `--check` validates and lints without writing.
+import { rmSync, mkdirSync, copyFileSync, writeFileSync, readFileSync, existsSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { transform } from 'esbuild';
+import { validate, localeCodes, writeLangFiles } from './i18n.mjs';
 
 const root = dirname(fileURLToPath(import.meta.url));
 const checkOnly = process.argv.includes('--check');
+const run = (command, args) => execFileSync(command, args, { cwd: root, stdio: 'inherit' });
+const kib = (bytes) => `${(bytes / 1024).toFixed(1)} KiB`;
 
-// [from, to, minify?]. Minified entries are our own source; copied entries are
-// vendored files that already ship in their final form.
-const scripts = [
-  ['src/widget.js', 'dist/js/widget.js', true],
-  ['src/widget-pins.js', 'dist/js/widget-pins.js', true],
-];
-for (const file of readdirSync(join(root, 'src/lang'))) {
-  scripts.push([`src/lang/${file}`, `dist/js/widget-lang/${file}`, true]);
-}
-
-const copies = [
-  ['lib/modern-screenshot.js', 'dist/js/vendor/modern-screenshot.js'],
-  ['lib/modern-screenshot.LICENSE.txt', 'dist/js/vendor/modern-screenshot.LICENSE.txt'],
-  ['lib/ua-parser.min.js', 'dist/js/vendor/ua-parser.min.js'],
-];
-
-// Every source script must parse before it is minified or shipped.
-for (const [from] of [...scripts, ...copies]) {
-  if (!from.endsWith('.js')) continue;
-  execFileSync(process.execPath, ['--check', join(root, from)], { stdio: 'pipe' });
-}
-console.log(`checked ${[...scripts, ...copies].filter(([f]) => f.endsWith('.js')).length} source scripts`);
+// 1. Validate locales and lint the sources. Either throws on failure.
+const codes = validate();
+console.log(`i18n: validated ${codes.length} locales (${codes.join(', ')})`);
+run(join(root, 'node_modules/.bin/eslint'), ['src/']);
+console.log('lint: clean');
 
 if (checkOnly) {
   process.exit(0);
 }
 
+// Regenerate the runtime language scripts from the locale JSON.
+writeLangFiles();
+
+// 2. Lay down dist companion files.
 const dist = join(root, 'dist');
 if (existsSync(dist)) rmSync(dist, { recursive: true });
+mkdirSync(join(dist, 'js', 'widget-lang'), { recursive: true });
+mkdirSync(join(dist, 'js', 'vendor'), { recursive: true });
 
-const kib = (bytes) => `${(bytes / 1024).toFixed(1)} KiB`;
-
-for (const [from, to, minify] of scripts) {
-  const source = readFileSync(join(root, from), 'utf8');
-  const result = await transform(source, {
-    minify,
-    legalComments: 'inline', // keep any @license banners
-    target: 'es2019',
-  });
-  const target = join(root, to);
-  mkdirSync(dirname(target), { recursive: true });
-  writeFileSync(target, result.code);
-  // The minified output must still parse.
-  execFileSync(process.execPath, ['--check', target], { stdio: 'pipe' });
-  const before = Buffer.byteLength(source);
-  const after = statSync(target).size;
-  const saved = (100 * (1 - after / before)).toFixed(0);
-  console.log(`  min ${to.replace('dist/js/', '')}  ${kib(before)} -> ${kib(after)}  (-${saved}%)`);
+for (const name of ['modern-screenshot.js', 'modern-screenshot.LICENSE.txt', 'ua-parser.min.js']) {
+  copyFileSync(join(root, 'lib', name), join(dist, 'js', 'vendor', name));
 }
 
-for (const [from, to] of copies) {
-  const target = join(root, to);
-  mkdirSync(dirname(target), { recursive: true });
-  copyFileSync(join(root, from), target);
-  console.log(`  cp  ${to.replace('dist/js/', '')}  ${kib(statSync(target).size)}`);
+for (const code of localeCodes()) {
+  const json = readFileSync(join(root, 'locales', `${code}.json`), 'utf8');
+  // The JSON the Notedis app reads (en.json plus every translation).
+  writeFileSync(join(dist, 'js', `${code}.json`), json);
+  if (code !== 'en') {
+    // The runtime script the widget loads for a non-English site.
+    copyFileSync(join(root, 'src', 'lang', `${code}.js`), join(dist, 'js', 'widget-lang', `${code}.js`));
+  }
 }
 
+// 3. Bundle each entry as its own minified IIFE.
+const vite = join(root, 'node_modules/.bin/vite');
+for (const entry of ['widget', 'pins']) {
+  execFileSync(vite, ['build'], { cwd: root, stdio: 'inherit', env: { ...process.env, NOTEDIS_ENTRY: entry } });
+}
+
+for (const file of ['widget.js', 'widget-pins.js']) {
+  console.log(`  ${file}  ${kib(statSync(join(dist, 'js', file)).size)}`);
+}
 console.log('dist/ built');

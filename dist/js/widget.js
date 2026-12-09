@@ -1,346 +1,10 @@
-(function() {
-    'use strict';
-
-    // Check if config is available
-    if (!window.notedisConfig || !window.notedisConfig.siteKey) {
-        console.error('Notedis: Missing configuration. Please ensure notedisConfig is defined.');
-        return;
-    }
-
-    const config = {
-        siteKey: window.notedisConfig.siteKey,
-        apiUrl: window.notedisConfig.apiUrl || 'https://notedis.com',
-        position: window.notedisConfig.position || 'bottom-right',
-        color: window.notedisConfig.color || '#3B82F6', // Updated to primary blue
-        debug: window.notedisConfig.debug === true,
-        // Where the widget's companion files live. A host that bundles the
-        // widget (a Craft, Statamic, WordPress or other integration) sets these
-        // so nothing is fetched from a third-party CDN or from notedis.com. Each
-        // falls back to apiUrl, which keeps the hosted notedis.com script working
-        // unchanged.
-        assetBaseUrl: (window.notedisConfig.assetBaseUrl || window.notedisConfig.apiUrl || 'https://notedis.com').replace(/\/+$/, ''),
-        uaParserUrl: window.notedisConfig.uaParserUrl || null,
-        captureLibraryUrl: window.notedisConfig.captureLibraryUrl || null,
-        langBaseUrl: window.notedisConfig.langBaseUrl || null,
-        pinsUrl: window.notedisConfig.pinsUrl || null
-    };
-
-    // Every piece of text a visitor can see. English ships with the widget; other
-    // languages load from /js/widget-lang/<code>.js only on sites that use them.
-    // The block between the two markers is strict JSON so tests can read it.
-    const messages = {
-        en: /* notedis:messages:start */ {
-            "launcher": "Send Feedback",
-            "dropTitle": "Drop your image here",
-            "dropHint": "PNG, JPG, GIF or WebP, up to 25 MB",
-            "heading": "Send feedback",
-            "intro": "Show us what you're seeing and tell us what's wrong.",
-            "close": "Close",
-            "screenshotLabel": "Screenshot",
-            "screenshotHint": "optional, up to 25 MB",
-            "capture": "Capture this page",
-            "capturing": "Capturing…",
-            "retake": "Retake screenshot",
-            "upload": "Upload image",
-            "capturedNote": "Screenshot captured. Click it to draw on it.",
-            "remove": "Remove",
-            "messageLabel": "What's happening?",
-            "messagePlaceholder": "Describe what you see, and what you expected instead.",
-            "emailLabel": "Your email",
-            "emailHint": "so we can reply",
-            "emailPlaceholder": "you@example.com",
-            "sendingAs": "Sending as",
-            "change": "Change",
-            "addDetails": "Add details",
-            "titleLabel": "Title",
-            "titlePlaceholder": "Leave empty to use your first line",
-            "typeLabel": "Type",
-            "typeBug": "Bug",
-            "typeFeature": "Feature",
-            "typeImprovement": "Improve",
-            "typeQuestion": "Question",
-            "urgencyLabel": "Urgency",
-            "urgencyLow": "Low",
-            "urgencyMedium": "Medium",
-            "urgencyHigh": "High",
-            "urgencyUrgent": "Urgent",
-            "cancel": "Cancel",
-            "submit": "Send feedback",
-            "toolArrow": "Arrow",
-            "toolText": "Text box: draw the bounds, then type (Ctrl+Enter to finish)",
-            "toolHighlight": "Highlight",
-            "toolRectangle": "Rectangle",
-            "toolCircle": "Circle",
-            "sizeXs": "X-Small",
-            "sizeSmall": "Small",
-            "sizeMedium": "Medium",
-            "sizeLarge": "Large",
-            "sizeXl": "X-Large",
-            "sizeXxl": "XX-Large",
-            "colorRed": "Red",
-            "colorGreen": "Green",
-            "colorBlue": "Blue",
-            "colorYellow": "Yellow",
-            "colorPurple": "Purple",
-            "colorBlack": "Black",
-            "colorWhite": "White",
-            "undo": "Undo",
-            "clearAll": "Clear All",
-            "done": "Done",
-            "textPlaceholder": "Type text...",
-            "finalizeText": "Finalize text (Ctrl+Enter)",
-            "clearConfirm": "Clear all annotations?",
-            "errorUnavailable": "Unable to submit feedback at this time.",
-            "emailOwner": "Email Site Owner",
-            "learnPricing": "Learn about pricing",
-            "sending": "Sending...",
-            "upgradeNeedsEmail": "Please enter a valid email address in the form first",
-            "requestSent": "Request Sent",
-            "upgradeSent": "Your upgrade request has been sent to the site owner.",
-            "requestFailed": "Failed to send request. Please try again.",
-            "fileTooLarge": "File size exceeds 25MB limit. Please choose a smaller image.",
-            "fileNotImage": "Please upload an image file (PNG, JPG, GIF, WebP).",
-            "fileUploaded": "File uploaded: {name}",
-            "captureFailedPage": "We could not capture this page. Please upload a screenshot instead.",
-            "capturePermission": "Screenshot permission denied. Please grant permission or upload a screenshot manually.",
-            "captureUnsupportedDevice": "Screen capture is not supported on this device. Please upload a screenshot manually.",
-            "captureUnsupportedBrowser": "Screen capture is not supported on this browser. Please upload a screenshot manually.",
-            "captureCancelled": "Screenshot capture cancelled. You can upload a screenshot manually if needed.",
-            "capturedToast": "Screenshot captured! Click the preview to add annotations.",
-            "cancelledToast": "Screenshot cancelled. You can upload a screenshot manually using the file upload option below.",
-            "captureFailed": "Screenshot failed. Please try again or upload manually.",
-            "thanks": "Thank you! Your feedback has been submitted successfully.",
-            "submitFailed": "Failed to submit feedback. Please try again later.",
-            "submitFailedConnection": "Failed to submit feedback. Please check your connection and try again.",
-            "menuBeta": "Beta",
-            "menuPin": "Comment on the page",
-            "menuPinHint": "Click the thing you mean",
-            "menuScreenshot": "Send a screenshot",
-            "menuScreenshotHint": "Draw on a picture of the page",
-            "menuPinUnavailable": "Comments on the page are unavailable right now. You can send a screenshot instead.",
-            "pinScreenshotInstead": "Send a screenshot instead",
-            "pinHint": "Click anywhere on the page to leave a comment",
-            "pinViewing": "Pinned comments on this page",
-            "pinAddComment": "Add a comment",
-            "pinDone": "Done",
-            "pinPlaceholder": "What should change here?",
-            "pinEmailPlaceholder": "Your email",
-            "pinSend": "Send",
-            "pinSending": "Sending…",
-            "pinCancel": "Cancel",
-            "pinSent": "Comment sent",
-            "pinFailed": "The comment could not be sent. Please try again.",
-            "pinNeedMessage": "Write a comment first.",
-            "pinNeedEmail": "Enter your email so we can reply.",
-            "pinMoved": "This page has changed since the comment was left, so the pin may have moved.",
-            "pinYours": "Your comment",
-            "pinHidden": "Open this ticket in Notedis to read the comment.",
-            "pinOpenTicket": "Open ticket",
-            "pinClose": "Close",
-            "pinMissing": "That pinned comment is no longer open on this page."
-        } /* notedis:messages:end */
-    };
-
-    const rightToLeftLanguages = ['ar', 'he', 'fa', 'ur'];
-    let language = 'en';
-    let siteLabels = {};
-
-    // The text for a key: the site's own wording first, then the chosen language, then English.
-    function t(key, replacements) {
-        let text = siteLabels[key] || (messages[language] && messages[language][key]) || messages.en[key] || key;
-
-        if (replacements) {
-            Object.keys(replacements).forEach((name) => {
-                text = text.split('{' + name + '}').join(replacements[name]);
-            });
-        }
-
-        return text;
-    }
-
-    // The same text, safe to place inside the widget's HTML. Site owners can type their own wording.
-    function h(key, replacements) {
-        return t(key, replacements)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;');
-    }
-
-    function textDirection() {
-        return rightToLeftLanguages.indexOf(language) === -1 ? 'ltr' : 'rtl';
-    }
-
-    function shortLanguageCode(tag) {
-        return String(tag || '').toLowerCase().split('-')[0];
-    }
-
-    // Which language to show: the site's fixed choice, or the page's own language, then the
-    // visitor's browser, then the site's fallback. Only languages the site can serve count.
-    function chooseLanguage(setting, fallback, available) {
-        const candidates = setting && setting !== 'auto'
-            ? [setting]
-            : [document.documentElement.lang, navigator.language];
-
-        candidates.push(fallback, 'en');
-
-        for (let index = 0; index < candidates.length; index++) {
-            const code = shortLanguageCode(candidates[index]);
-
-            if (code === 'en' || available.indexOf(code) !== -1) {
-                return code;
-            }
-        }
-
-        return 'en';
-    }
-
-    function loadLanguage(code) {
-        if (code === 'en' || messages[code]) {
-            return Promise.resolve(code);
-        }
-
-        return new Promise((resolve) => {
-            const script = document.createElement('script');
-            script.src = config.langBaseUrl
-                ? `${config.langBaseUrl.replace(/\/+$/, '')}/${code}.js`
-                : `${config.assetBaseUrl}/js/widget-lang/${code}.js`;
-            script.async = true;
-            script.onload = () => {
-                const loaded = window.notedisLang && window.notedisLang[code];
-
-                if (loaded) {
-                    messages[code] = loaded;
-                }
-
-                resolve(loaded ? code : 'en');
-            };
-            script.onerror = () => resolve('en');
-            document.head.appendChild(script);
-        });
-    }
-
-    // Customers pick the accent colour, so choose dark or white text on it by its brightness.
-    function readableInkOn(color) {
-        const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(color).trim());
-
-        if (!hex) {
-            return '#ffffff';
-        }
-
-        const digits = hex[1].length === 3 ? hex[1].replace(/./g, '$&$&') : hex[1];
-        const [red, green, blue] = [0, 2, 4].map((offset) => parseInt(digits.slice(offset, offset + 2), 16));
-
-        return (red * 299 + green * 587 + blue * 114) / 1000 > 150 ? '#111827' : '#ffffff';
-    }
-
-    /**
-     * This script runs on customers' sites, so it stays out of their console
-     * unless they set `debug: true` in notedisConfig.
-     */
-    function debugLog(...messages) {
-        if (config.debug) {
-            console.log('Notedis:', ...messages);
-        }
-    }
-
-    // Mobile detection function
-    function isMobileDevice() {
-        return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
-            || window.innerWidth <= 768;
-    }
-
-    // Enhanced browser data comes from ua-parser-js (MIT). A host that bundles
-    // the widget pre-loads it, so window.UAParser is already set and nothing is
-    // fetched. Otherwise it loads from the host's own asset path, never a
-    // third-party CDN. getBrowserInfo() falls back to the raw user-agent string
-    // if it cannot load, so a host that ships neither still works.
-    function loadUAParser() {
-        return new Promise((resolve, reject) => {
-            if (window.UAParser) {
-                resolve(window.UAParser);
-                return;
-            }
-
-            const script = document.createElement('script');
-            script.src = config.uaParserUrl || `${config.assetBaseUrl}/js/vendor/ua-parser.min.js`;
-            script.onload = () => {
-                if (window.UAParser) {
-                    resolve(window.UAParser);
-                } else {
-                    reject(new Error('UAParser loaded but not available'));
-                }
-            };
-            script.onerror = () => reject(new Error('Failed to load UAParser'));
-            document.head.appendChild(script);
-        });
-    }
-
-    // Get enhanced browser information using ua-parser-js
-    async function getBrowserInfo() {
-        try {
-            const UAParser = await loadUAParser();
-            const parser = new UAParser();
-            const result = parser.getResult();
-
-            return {
-                browser: {
-                    name: result.browser.name || null,
-                    version: result.browser.version || null,
-                    major: result.browser.major || null
-                },
-                device: {
-                    model: result.device.model || null,
-                    type: result.device.type || null,
-                    vendor: result.device.vendor || null
-                },
-                os: {
-                    name: result.os.name || null,
-                    version: result.os.version || null
-                },
-                engine: {
-                    name: result.engine.name || null,
-                    version: result.engine.version || null
-                },
-                cpu: {
-                    architecture: result.cpu.architecture || null
-                }
-            };
-        } catch (error) {
-            debugLog('UAParser failed, falling back to basic user agent:', error.message);
-            // Fallback to basic user agent
-            return {
-                userAgent: navigator.userAgent
-            };
-        }
-    }
-
-    // Prevent multiple instances
-    if (window.notedisWidget) {
-        return;
-    }
-
-    let isOpen = false;
-    let widget = null;
-    let overlay = null;
-    let screenshotMode = false;
-    let screenshotData = null;
-    let captureMethod = null; // 'page' or 'screen', whichever produced the current screenshot
-    let annotationCanvas = null;
-    let annotationHistory = [];
-    let uploadedFile = null;
-    let pageContext = null; // Store page context when widget is opened
-
-    // Toast notification function
-    function showToast(message, type = 'info') {
-        const toast = document.createElement('div');
-        toast.style.cssText = `
+(function(){var e={launcher:`Send Feedback`,dropTitle:`Drop your image here`,dropHint:`PNG, JPG, GIF or WebP, up to 25 MB`,heading:`Send feedback`,intro:`Show us what you're seeing and tell us what's wrong.`,close:`Close`,screenshotLabel:`Screenshot`,screenshotHint:`optional, up to 25 MB`,capture:`Capture this page`,capturing:`Capturing…`,retake:`Retake screenshot`,upload:`Upload image`,capturedNote:`Screenshot captured. Click it to draw on it.`,remove:`Remove`,messageLabel:`What's happening?`,messagePlaceholder:`Describe what you see, and what you expected instead.`,emailLabel:`Your email`,emailHint:`so we can reply`,emailPlaceholder:`you@example.com`,sendingAs:`Sending as`,change:`Change`,addDetails:`Add details`,titleLabel:`Title`,titlePlaceholder:`Leave empty to use your first line`,typeLabel:`Type`,typeBug:`Bug`,typeFeature:`Feature`,typeImprovement:`Improve`,typeQuestion:`Question`,urgencyLabel:`Urgency`,urgencyLow:`Low`,urgencyMedium:`Medium`,urgencyHigh:`High`,urgencyUrgent:`Urgent`,cancel:`Cancel`,submit:`Send feedback`,toolArrow:`Arrow`,toolText:`Text box: draw the bounds, then type (Ctrl+Enter to finish)`,toolHighlight:`Highlight`,toolRectangle:`Rectangle`,toolCircle:`Circle`,sizeXs:`X-Small`,sizeSmall:`Small`,sizeMedium:`Medium`,sizeLarge:`Large`,sizeXl:`X-Large`,sizeXxl:`XX-Large`,colorRed:`Red`,colorGreen:`Green`,colorBlue:`Blue`,colorYellow:`Yellow`,colorPurple:`Purple`,colorBlack:`Black`,colorWhite:`White`,undo:`Undo`,clearAll:`Clear All`,done:`Done`,textPlaceholder:`Type text...`,finalizeText:`Finalize text (Ctrl+Enter)`,clearConfirm:`Clear all annotations?`,errorUnavailable:`Unable to submit feedback at this time.`,emailOwner:`Email Site Owner`,learnPricing:`Learn about pricing`,sending:`Sending...`,upgradeNeedsEmail:`Please enter a valid email address in the form first`,requestSent:`Request Sent`,upgradeSent:`Your upgrade request has been sent to the site owner.`,requestFailed:`Failed to send request. Please try again.`,fileTooLarge:`File size exceeds 25MB limit. Please choose a smaller image.`,fileNotImage:`Please upload an image file (PNG, JPG, GIF, WebP).`,fileUploaded:`File uploaded: {name}`,captureFailedPage:`We could not capture this page. Please upload a screenshot instead.`,capturePermission:`Screenshot permission denied. Please grant permission or upload a screenshot manually.`,captureUnsupportedDevice:`Screen capture is not supported on this device. Please upload a screenshot manually.`,captureUnsupportedBrowser:`Screen capture is not supported on this browser. Please upload a screenshot manually.`,captureCancelled:`Screenshot capture cancelled. You can upload a screenshot manually if needed.`,capturedToast:`Screenshot captured! Click the preview to add annotations.`,cancelledToast:`Screenshot cancelled. You can upload a screenshot manually using the file upload option below.`,captureFailed:`Screenshot failed. Please try again or upload manually.`,thanks:`Thank you! Your feedback has been submitted successfully.`,submitFailed:`Failed to submit feedback. Please try again later.`,submitFailedConnection:`Failed to submit feedback. Please check your connection and try again.`,menuBeta:`Beta`,menuPin:`Comment on the page`,menuPinHint:`Click the thing you mean`,menuScreenshot:`Send a screenshot`,menuScreenshotHint:`Draw on a picture of the page`,menuPinUnavailable:`Comments on the page are unavailable right now. You can send a screenshot instead.`,pinScreenshotInstead:`Send a screenshot instead`,pinHint:`Click anywhere on the page to leave a comment`,pinViewing:`Pinned comments on this page`,pinAddComment:`Add a comment`,pinDone:`Done`,pinPlaceholder:`What should change here?`,pinEmailPlaceholder:`Your email`,pinSend:`Send`,pinSending:`Sending…`,pinCancel:`Cancel`,pinSent:`Comment sent`,pinFailed:`The comment could not be sent. Please try again.`,pinNeedMessage:`Write a comment first.`,pinNeedEmail:`Enter your email so we can reply.`,pinMoved:`This page has changed since the comment was left, so the pin may have moved.`,pinYours:`Your comment`,pinHidden:`Open this ticket in Notedis to read the comment.`,pinOpenTicket:`Open ticket`,pinClose:`Close`,pinMissing:`That pinned comment is no longer open on this page.`};function t(){"use strict";if(!window.notedisConfig||!window.notedisConfig.siteKey){console.error(`Notedis: Missing configuration. Please ensure notedisConfig is defined.`);return}let t={siteKey:window.notedisConfig.siteKey,apiUrl:window.notedisConfig.apiUrl||`https://notedis.com`,position:window.notedisConfig.position||`bottom-right`,color:window.notedisConfig.color||`#3B82F6`,debug:window.notedisConfig.debug===!0,assetBaseUrl:(window.notedisConfig.assetBaseUrl||window.notedisConfig.apiUrl||`https://notedis.com`).replace(/\/+$/,``),uaParserUrl:window.notedisConfig.uaParserUrl||null,captureLibraryUrl:window.notedisConfig.captureLibraryUrl||null,langBaseUrl:window.notedisConfig.langBaseUrl||null,pinsUrl:window.notedisConfig.pinsUrl||null},n={en:e},r=[`ar`,`he`,`fa`,`ur`],i=`en`,a={};function o(e,t){let r=a[e]||n[i]&&n[i][e]||n.en[e]||e;return t&&Object.keys(t).forEach(e=>{r=r.split(`{`+e+`}`).join(t[e])}),r}function s(e,t){return o(e,t).replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`)}function c(){return r.indexOf(i)===-1?`ltr`:`rtl`}function l(e){return String(e||``).toLowerCase().split(`-`)[0]}function u(e,t,n){let r=e&&e!==`auto`?[e]:[document.documentElement.lang,navigator.language];r.push(t,`en`);for(let e=0;e<r.length;e++){let t=l(r[e]);if(t===`en`||n.indexOf(t)!==-1)return t}return`en`}function d(e){return e===`en`||n[e]?Promise.resolve(e):new Promise(r=>{let i=document.createElement(`script`);i.src=t.langBaseUrl?`${t.langBaseUrl.replace(/\/+$/,``)}/${e}.js`:`${t.assetBaseUrl}/js/widget-lang/${e}.js`,i.async=!0,i.onload=()=>{let t=window.notedisLang&&window.notedisLang[e];t&&(n[e]=t),r(t?e:`en`)},i.onerror=()=>r(`en`),document.head.appendChild(i)})}function f(e){let t=/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(e).trim());if(!t)return`#ffffff`;let n=t[1].length===3?t[1].replace(/./g,`$&$&`):t[1],[r,i,a]=[0,2,4].map(e=>parseInt(n.slice(e,e+2),16));return(r*299+i*587+a*114)/1e3>150?`#111827`:`#ffffff`}function p(...e){t.debug&&console.log(`Notedis:`,...e)}function m(){return/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)||window.innerWidth<=768}function h(){return new Promise((e,n)=>{if(window.UAParser){e(window.UAParser);return}let r=document.createElement(`script`);r.src=t.uaParserUrl||`${t.assetBaseUrl}/js/vendor/ua-parser.min.js`,r.onload=()=>{window.UAParser?e(window.UAParser):n(Error(`UAParser loaded but not available`))},r.onerror=()=>n(Error(`Failed to load UAParser`)),document.head.appendChild(r)})}async function g(){try{let e=new(await(h()))().getResult();return{browser:{name:e.browser.name||null,version:e.browser.version||null,major:e.browser.major||null},device:{model:e.device.model||null,type:e.device.type||null,vendor:e.device.vendor||null},os:{name:e.os.name||null,version:e.os.version||null},engine:{name:e.engine.name||null,version:e.engine.version||null},cpu:{architecture:e.cpu.architecture||null}}}catch(e){return p(`UAParser failed, falling back to basic user agent:`,e.message),{userAgent:navigator.userAgent}}}if(window.notedisWidget)return;let _=!1,v=null,y=null,b=null,x=null,S=[],C=null,w=null;function T(e,t=`info`){let n=document.createElement(`div`);if(n.style.cssText=`
             position: fixed;
             top: 20px;
             right: 20px;
             max-width: 400px;
             padding: 16px 20px;
-            background: ${type === 'error' ? '#ef4444' : type === 'success' ? '#10b981' : '#3b82f6'};
+            background: ${t===`error`?`#ef4444`:t===`success`?`#10b981`:`#3b82f6`};
             color: white;
             border-radius: 12px;
             box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
@@ -350,14 +14,7 @@
             line-height: 1.5;
             animation: slideInRight 0.3s ease-out;
             cursor: pointer;
-        `;
-        toast.textContent = message;
-
-        // Add animation keyframes
-        if (!document.getElementById('notedis-toast-styles')) {
-            const style = document.createElement('style');
-            style.id = 'notedis-toast-styles';
-            style.textContent = `
+        `,n.textContent=e,!document.getElementById(`notedis-toast-styles`)){let e=document.createElement(`style`);e.id=`notedis-toast-styles`,e.textContent=`
                 @keyframes slideInRight {
                     from {
                         transform: translateX(100%);
@@ -378,50 +35,7 @@
                         opacity: 0;
                     }
                 }
-            `;
-            document.head.appendChild(style);
-        }
-
-        document.body.appendChild(toast);
-
-        // Click to dismiss
-        toast.addEventListener('click', () => {
-            toast.style.animation = 'slideOutRight 0.3s ease-in';
-            setTimeout(() => toast.remove(), 300);
-        });
-
-        // Auto dismiss after 5 seconds
-        setTimeout(() => {
-            if (toast.parentElement) {
-                toast.style.animation = 'slideOutRight 0.3s ease-in';
-                setTimeout(() => toast.remove(), 300);
-            }
-        }, 5000);
-    }
-
-    // Show special error UI for expired trial or limit exceeded
-    function showExpiredTrialError(errorData) {
-        const form = document.getElementById('notedis-form'); // Fixed: correct form ID
-        const errorEl = document.getElementById('notedis-error'); // Fixed: correct error ID
-
-        debugLog('Form element:', form);
-        debugLog('Error element:', errorEl);
-
-        if (!form || !errorEl) {
-            console.error('Missing required elements for error display');
-            return;
-        }
-
-        // Hide the form
-        form.style.display = 'none';
-
-        // Build the error message with links
-        const message = errorData.message || t('errorUnavailable');
-        const ownerEmail = errorData.metadata?.owner_email;
-        const pricingUrl = errorData.metadata?.pricing_url;
-
-        // Create custom error HTML (without inline event handlers for CSP compliance)
-        errorEl.innerHTML = `
+            `,document.head.appendChild(e)}document.body.appendChild(n),n.addEventListener(`click`,()=>{n.style.animation=`slideOutRight 0.3s ease-in`,setTimeout(()=>n.remove(),300)}),setTimeout(()=>{n.parentElement&&(n.style.animation=`slideOutRight 0.3s ease-in`,setTimeout(()=>n.remove(),300))},5e3)}function E(e){var n,r;let i=document.getElementById(`notedis-form`),a=document.getElementById(`notedis-error`);if(p(`Form element:`,i),p(`Error element:`,a),!i||!a){console.error(`Missing required elements for error display`);return}i.style.display=`none`;let c=e.message||o(`errorUnavailable`),l=(n=e.metadata)==null?void 0:n.owner_email,u=(r=e.metadata)==null?void 0:r.pricing_url;a.innerHTML=`
             <div style="text-align: center; padding: 20px;">
                 <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin: 0 auto 16px;">
                     <circle cx="12" cy="12" r="10"></circle>
@@ -429,10 +43,10 @@
                     <line x1="12" y1="16" x2="12.01" y2="16"></line>
                 </svg>
                 <p style="color: #374151; font-size: 16px; margin-bottom: 16px; line-height: 1.5;">
-                    ${message}
+                    ${c}
                 </p>
                 <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 20px;">
-                    ${ownerEmail ? `
+                    ${l?`
                         <button type="button"
                            class="notedis-error-email-btn"
                            style="
@@ -452,11 +66,11 @@
                                box-sizing: border-box;
                                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
                            ">
-                            📧 ${h('emailOwner')}
+                            📧 ${s(`emailOwner`)}
                         </button>
-                    ` : ''}
-                    ${pricingUrl ? `
-                        <a href="${pricingUrl}"
+                    `:``}
+                    ${u?`
+                        <a href="${u}"
                            target="_blank"
                            rel="noopener noreferrer"
                            class="notedis-error-pricing-link"
@@ -467,120 +81,19 @@
                                font-weight: 500;
                                transition: opacity 0.2s ease;
                            ">
-                            ${h('learnPricing')} →
+                            ${s(`learnPricing`)} →
                         </a>
-                    ` : ''}
+                    `:``}
                 </div>
             </div>
-        `;
-
-        // Add event listeners for hover effects (CSP compliant)
-        const emailBtn = errorEl.querySelector('.notedis-error-email-btn');
-        if (emailBtn) {
-            emailBtn.addEventListener('mouseenter', function() {
-                this.style.transform = 'translateY(-2px)';
-                this.style.boxShadow = '0 8px 12px -2px rgba(0, 0, 0, 0.15)';
-            });
-            emailBtn.addEventListener('mouseleave', function() {
-                this.style.transform = 'translateY(0)';
-                this.style.boxShadow = '0 4px 6px -1px rgba(0, 0, 0, 0.1)';
-            });
-
-            // Add click handler to send upgrade request via API
-            emailBtn.addEventListener('click', async function() {
-                const originalText = this.textContent;
-                const originalDisabled = this.disabled;
-
-                // Show loading state
-                this.disabled = true;
-                this.textContent = '⏳ ' + t('sending');
-                this.style.opacity = '0.7';
-
-                try {
-                    // Get email from the form
-                    const emailInput = form.querySelector('[name="email"]');
-                    const senderEmail = emailInput ? emailInput.value : '';
-
-                    if (!senderEmail || !senderEmail.includes('@')) {
-                        throw new Error(t('upgradeNeedsEmail'));
-                    }
-
-                    // Send request to API
-                    const response = await fetch(`${config.apiUrl}/api/feedback/request-upgrade`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json',
-                        },
-                        body: JSON.stringify({
-                            site_key: config.siteKey,
-                            sender_email: senderEmail
-                        })
-                    });
-
-                    const result = await response.json();
-
-                    if (response.ok && result.success) {
-                        // Success - keep button in permanent success state
-                        this.textContent = '✓ ' + t('requestSent');
-                        this.style.background = 'linear-gradient(135deg, #10b981 0%, #059669 100%)';
-                        this.style.opacity = '1';
-                        // Keep button disabled to prevent duplicate sends
-                        this.disabled = true;
-                        showToast(result.message || t('upgradeSent'), 'success');
-                    } else {
-                        throw new Error(result.message || t('requestFailed'));
-                    }
-                } catch (error) {
-                    console.error('Failed to send upgrade request:', error);
-                    showToast(error.message || t('requestFailed'), 'error');
-
-                    // Restore button state
-                    this.textContent = originalText;
-                    this.disabled = originalDisabled;
-                    this.style.opacity = '1';
-                }
-            });
-        }
-
-        const pricingLink = errorEl.querySelector('.notedis-error-pricing-link');
-        if (pricingLink) {
-            pricingLink.addEventListener('mouseenter', function() {
-                this.style.opacity = '0.8';
-            });
-            pricingLink.addEventListener('mouseleave', function() {
-                this.style.opacity = '1';
-            });
-        }
-
-        // Show the error
-        errorEl.style.display = 'block';
-
-        // Show error toast as well
-        showToast(message, 'error');
-    }
-
-    // The pictures a site can put on the launcher button. The site's choice
-    // arrives with the status check; the names match Site::WIDGET_ICONS.
-    const launcherIcons = {
-        pencil: 'M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z',
-        chat: 'M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z',
-        help: 'M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
-        flag: 'M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9',
-    };
-
-    // Create the widget button with enhanced styling
-    function createWidget() {
-        widget = document.createElement('div');
-        widget.id = 'notedis-widget';
-        widget.innerHTML = `
+        `;let d=a.querySelector(`.notedis-error-email-btn`);d&&(d.addEventListener(`mouseenter`,function(){this.style.transform=`translateY(-2px)`,this.style.boxShadow=`0 8px 12px -2px rgba(0, 0, 0, 0.15)`}),d.addEventListener(`mouseleave`,function(){this.style.transform=`translateY(0)`,this.style.boxShadow=`0 4px 6px -1px rgba(0, 0, 0, 0.1)`}),d.addEventListener(`click`,async function(){let e=this.textContent,n=this.disabled;this.disabled=!0,this.textContent=`⏳ `+o(`sending`),this.style.opacity=`0.7`;try{let e=i.querySelector(`[name="email"]`),n=e?e.value:``;if(!n||!n.includes(`@`))throw Error(o(`upgradeNeedsEmail`));let r=await fetch(`${t.apiUrl}/api/feedback/request-upgrade`,{method:`POST`,headers:{"Content-Type":`application/json`,Accept:`application/json`},body:JSON.stringify({site_key:t.siteKey,sender_email:n})}),a=await r.json();if(r.ok&&a.success)this.textContent=`✓ `+o(`requestSent`),this.style.background=`linear-gradient(135deg, #10b981 0%, #059669 100%)`,this.style.opacity=`1`,this.disabled=!0,T(a.message||o(`upgradeSent`),`success`);else throw Error(a.message||o(`requestFailed`))}catch(t){console.error(`Failed to send upgrade request:`,t),T(t.message||o(`requestFailed`),`error`),this.textContent=e,this.disabled=n,this.style.opacity=`1`}}));let f=a.querySelector(`.notedis-error-pricing-link`);f&&(f.addEventListener(`mouseenter`,function(){this.style.opacity=`0.8`}),f.addEventListener(`mouseleave`,function(){this.style.opacity=`1`})),a.style.display=`block`,T(c,`error`)}let D={pencil:`M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z`,chat:`M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z`,help:`M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z`,flag:`M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9`};function O(){v=document.createElement(`div`),v.id=`notedis-widget`,v.innerHTML=`
             <div id="notedis-button" style="
                 position: fixed;
-                ${config.position.includes('bottom') ? 'bottom: 20px;' : 'top: 20px;'}
-                ${config.position.includes('right') ? 'right: 20px;' : 'left: 20px;'}
+                ${t.position.includes(`bottom`)?`bottom: 20px;`:`top: 20px;`}
+                ${t.position.includes(`right`)?`right: 20px;`:`left: 20px;`}
                 width: 56px;
                 height: 56px;
-                background: ${config.color};
+                background: ${t.color};
                 border-radius: 50%;
                 cursor: pointer;
                 box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
@@ -591,63 +104,15 @@
                 transition: all 0.2s ease;
                 font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif;
                 border: 1px solid rgba(255, 255, 255, 0.1);
-            " title="${h('launcher')}" data-icon="${siteIcon}">
+            " title="${s(`launcher`)}" data-icon="${X}">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${launcherIcons[siteIcon]}"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="${D[X]}"></path>
                 </svg>
             </div>
-        `;
-
-        document.body.appendChild(widget);
-
-        // Add enhanced hover effects
-        const button = widget.querySelector('#notedis-button');
-        button.addEventListener('mouseenter', () => {
-            button.style.transform = 'scale(1.05) translateY(-2px)';
-            button.style.boxShadow = '0 20px 25px -5px rgba(59, 130, 246, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.1)';
-        });
-        button.addEventListener('mouseleave', () => {
-            button.style.transform = 'scale(1) translateY(0)';
-            button.style.boxShadow = '0 10px 25px -5px rgba(59, 130, 246, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.05)';
-        });
-
-        // Add click handler
-        button.addEventListener('click', sitePins ? toggleLauncherMenu : openFeedbackModal);
-    }
-
-    function closeLauncherMenu() {
-        const menu = document.getElementById('notedis-launcher-menu');
-
-        if (menu) {
-            menu.remove();
-            document.removeEventListener('click', closeLauncherMenuOnOutsideClick, true);
-        }
-    }
-
-    function closeLauncherMenuOnOutsideClick(event) {
-        if (!event.target.closest('#notedis-launcher-menu') && !event.target.closest('#notedis-button')) {
-            closeLauncherMenu();
-        }
-    }
-
-    // On sites with pinned comments the launcher offers both ways to send feedback.
-    function toggleLauncherMenu() {
-        if (document.getElementById('notedis-launcher-menu')) {
-            closeLauncherMenu();
-            return;
-        }
-
-        if (window.notedisPins) {
-            window.notedisPins.stop();
-        }
-
-        const menu = document.createElement('div');
-        menu.id = 'notedis-launcher-menu';
-        menu.setAttribute('role', 'menu');
-        menu.style.cssText = `
+        `,document.body.appendChild(v);let e=v.querySelector(`#notedis-button`);e.addEventListener(`mouseenter`,()=>{e.style.transform=`scale(1.05) translateY(-2px)`,e.style.boxShadow=`0 20px 25px -5px rgba(59, 130, 246, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.1)`}),e.addEventListener(`mouseleave`,()=>{e.style.transform=`scale(1) translateY(0)`,e.style.boxShadow=`0 10px 25px -5px rgba(59, 130, 246, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.05)`}),e.addEventListener(`click`,Z?ee:I)}function k(){let e=document.getElementById(`notedis-launcher-menu`);e&&(e.remove(),document.removeEventListener(`click`,A,!0))}function A(e){!e.target.closest(`#notedis-launcher-menu`)&&!e.target.closest(`#notedis-button`)&&k()}function ee(){if(document.getElementById(`notedis-launcher-menu`)){k();return}window.notedisPins&&window.notedisPins.stop();let e=document.createElement(`div`);e.id=`notedis-launcher-menu`,e.setAttribute(`role`,`menu`),e.style.cssText=`
             position: fixed;
-            ${config.position.includes('bottom') ? 'bottom: 88px;' : 'top: 88px;'}
-            ${config.position.includes('right') ? 'right: 20px;' : 'left: 20px;'}
+            ${t.position.includes(`bottom`)?`bottom: 88px;`:`top: 88px;`}
+            ${t.position.includes(`right`)?`right: 20px;`:`left: 20px;`}
             width: 240px;
             padding: 6px;
             border-radius: 14px;
@@ -655,17 +120,7 @@
             box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
             z-index: 99999999999999;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        `;
-
-        [
-            { id: 'notedis-menu-pin', label: t('menuPin'), hint: t('menuPinHint'), action: openPinMode, beta: true },
-            { id: 'notedis-menu-screenshot', label: t('menuScreenshot'), hint: t('menuScreenshotHint'), action: openFeedbackModal },
-        ].forEach((option) => {
-            const item = document.createElement('button');
-            item.type = 'button';
-            item.id = option.id;
-            item.setAttribute('role', 'menuitem');
-            item.style.cssText = `
+        `,[{id:`notedis-menu-pin`,label:o(`menuPin`),hint:o(`menuPinHint`),action:P,beta:!0},{id:`notedis-menu-screenshot`,label:o(`menuScreenshot`),hint:o(`menuScreenshotHint`),action:I}].forEach(t=>{let n=document.createElement(`button`);n.type=`button`,n.id=t.id,n.setAttribute(`role`,`menuitem`),n.style.cssText=`
                 all: unset;
                 display: block;
                 box-sizing: border-box;
@@ -674,165 +129,7 @@
                 border-radius: 10px;
                 cursor: pointer;
                 color: #ffffff;
-            `;
-
-            const label = document.createElement('span');
-            label.textContent = option.label;
-            label.style.cssText = 'display: block; font-size: 14px; font-weight: 600;';
-
-            if (option.beta) {
-                const badge = document.createElement('span');
-                badge.textContent = t('menuBeta');
-                badge.style.cssText = 'margin-left: 8px; padding: 1px 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; vertical-align: middle;';
-                label.appendChild(badge);
-            }
-
-            const hint = document.createElement('span');
-            hint.textContent = option.hint;
-            hint.style.cssText = 'display: block; margin-top: 2px; font-size: 12px; color: #9ca3af;';
-
-            item.append(label, hint);
-            item.addEventListener('mouseenter', () => { item.style.background = 'rgba(255, 255, 255, 0.1)'; });
-            item.addEventListener('mouseleave', () => { item.style.background = 'transparent'; });
-            item.addEventListener('click', () => {
-                closeLauncherMenu();
-                option.action();
-            });
-            menu.appendChild(item);
-        });
-
-        document.body.appendChild(menu);
-        document.addEventListener('click', closeLauncherMenuOnOutsideClick, true);
-    }
-
-    let pinMode = null;
-
-    // Pinned comments are a separate file, fetched the first time someone uses them.
-    function loadPinMode() {
-        if (!pinMode) {
-            pinMode = new Promise((resolve, reject) => {
-                if (window.notedisPins) {
-                    resolve(window.notedisPins);
-                    return;
-                }
-
-                const script = document.createElement('script');
-                script.src = config.pinsUrl || `${config.assetBaseUrl}/js/widget-pins.js`;
-                script.onload = () => window.notedisPins
-                    ? resolve(window.notedisPins)
-                    : reject(new Error('Pinned comments did not load'));
-                script.onerror = () => reject(new Error('Pinned comments could not be loaded'));
-                document.head.appendChild(script);
-            }).catch((error) => {
-                pinMode = null;
-                throw error;
-            });
-        }
-
-        return pinMode;
-    }
-
-    // What the pinned comments file may use from this one.
-    function pinApi() {
-        return {
-            config,
-            showToast,
-            readableInkOn,
-            getBrowserInfo,
-            getRememberedEmail,
-            rememberEmail,
-            openFeedbackModal,
-            brandingLink,
-            capturePage,
-            canCapturePage: () => siteCapture === 'page',
-            // The translated wording and the optional fields this site shows.
-            t,
-            fields: () => siteFields,
-        };
-    }
-
-    // Start placing pins. If that cannot load, fall back to the screenshot form
-    // so the visitor can still send their feedback.
-    async function openPinMode() {
-        // Only a site that opted into the beta has comment mode, however it is asked for.
-        if (!sitePins) {
-            openFeedbackModal();
-            return;
-        }
-
-        // The screenshot form and comment mode are two ways to do the same job: never both at once.
-        if (isOpen) {
-            closeFeedbackModal();
-        }
-
-        try {
-            const pins = await loadPinMode();
-            await pins.start(pinApi());
-        } catch (error) {
-            debugLog('Pinned comments unavailable:', error);
-            showToast(t('menuPinUnavailable'), 'info');
-            openFeedbackModal();
-        }
-    }
-
-    // A ticket's "Open on page" link ends in #notedis-pin=<id>. The id stays in
-    // the fragment so it never reaches the site's own server.
-    async function showLinkedPin() {
-        const linked = /notedis-pin=([A-Za-z0-9_-]+)/.exec(window.location.hash);
-
-        if (!sitePins || !linked) {
-            return;
-        }
-
-        // Staff arrive with a short-lived key that also shows what each pin says.
-        const review = /notedis-review=([0-9]+\.[0-9a-f]+)/.exec(window.location.hash);
-
-        // Take the key out of the address bar once it is read, so it is not
-        // copied into a shared link or left in the browser's history.
-        if (review && window.history && window.history.replaceState) {
-            try {
-                window.history.replaceState(
-                    window.history.state,
-                    '',
-                    window.location.href.replace(/&?notedis-review=[0-9]+\.[0-9a-f]+/, ''),
-                );
-            } catch (error) {
-                debugLog('Could not tidy the address bar:', error);
-            }
-        }
-
-        try {
-            const pins = await loadPinMode();
-            await pins.show(pinApi(), linked[1], review ? review[1] : null);
-        } catch (error) {
-            debugLog('Could not show the linked pin:', error);
-        }
-    }
-
-    // Create the feedback modal
-    async function openFeedbackModal() {
-        if (isOpen) return;
-        isOpen = true;
-
-        // Capture page context when widget is opened (with enhanced browser info)
-        const browserInfo = await getBrowserInfo();
-        pageContext = {
-            url: window.location.href,
-            title: document.title,
-            timestamp: new Date().toISOString(),
-            viewport: {
-                width: window.innerWidth,
-                height: window.innerHeight
-            },
-            browserInfo: browserInfo,
-            userAgent: browserInfo.userAgent || navigator.userAgent
-        };
-
-        // Pin form field colors so dark-themed host styles (including !important and ::placeholder rules) can't leak in
-        if (!document.getElementById('notedis-form-styles')) {
-            const style = document.createElement('style');
-            style.id = 'notedis-form-styles';
-            style.textContent = `
+            `;let r=document.createElement(`span`);if(r.textContent=t.label,r.style.cssText=`display: block; font-size: 14px; font-weight: 600;`,t.beta){let e=document.createElement(`span`);e.textContent=o(`menuBeta`),e.style.cssText=`margin-left: 8px; padding: 1px 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; vertical-align: middle;`,r.appendChild(e)}let i=document.createElement(`span`);i.textContent=t.hint,i.style.cssText=`display: block; margin-top: 2px; font-size: 12px; color: #9ca3af;`,n.append(r,i),n.addEventListener(`mouseenter`,()=>{n.style.background=`rgba(255, 255, 255, 0.1)`}),n.addEventListener(`mouseleave`,()=>{n.style.background=`transparent`}),n.addEventListener(`click`,()=>{k(),t.action()}),e.appendChild(n)}),document.body.appendChild(e),document.addEventListener(`click`,A,!0)}let j=null;function M(){return j||(j=new Promise((e,n)=>{if(window.notedisPins){e(window.notedisPins);return}let r=document.createElement(`script`);r.src=t.pinsUrl||`${t.assetBaseUrl}/js/widget-pins.js`,r.onload=()=>window.notedisPins?e(window.notedisPins):n(Error(`Pinned comments did not load`)),r.onerror=()=>n(Error(`Pinned comments could not be loaded`)),document.head.appendChild(r)}).catch(e=>{throw j=null,e})),j}function N(){return{config:t,showToast:T,readableInkOn:f,getBrowserInfo:g,getRememberedEmail:$,rememberEmail:me,openFeedbackModal:I,brandingLink:fe,capturePage:z,canCapturePage:()=>Y===`page`,t:o,fields:()=>J}}async function P(){if(!Z)I();else{_&&L();try{await(await M()).start(N())}catch(e){p(`Pinned comments unavailable:`,e),T(o(`menuPinUnavailable`),`info`),I()}}}async function F(){let e=/notedis-pin=([A-Za-z0-9_-]+)/.exec(window.location.hash);if(!Z||!e)return;let t=/notedis-review=([0-9]+\.[0-9a-f]+)/.exec(window.location.hash);if(t&&window.history&&window.history.replaceState)try{window.history.replaceState(window.history.state,``,window.location.href.replace(/&?notedis-review=[0-9]+\.[0-9a-f]+/,``))}catch(e){p(`Could not tidy the address bar:`,e)}try{await(await M()).show(N(),e[1],t?t[1]:null)}catch(e){p(`Could not show the linked pin:`,e)}}async function I(){if(_)return;_=!0;let e=await g();if(w={url:window.location.href,title:document.title,timestamp:new Date().toISOString(),viewport:{width:window.innerWidth,height:window.innerHeight},browserInfo:e,userAgent:e.userAgent||navigator.userAgent},!document.getElementById(`notedis-form-styles`)){let e=document.createElement(`style`);e.id=`notedis-form-styles`,e.textContent=`
                 #notedis-overlay input[type="text"],
                 #notedis-overlay input[type="email"],
                 #notedis-overlay textarea {
@@ -1225,14 +522,7 @@
                         transition: none;
                     }
                 }
-            `;
-            document.head.appendChild(style);
-        }
-
-        // Create overlay
-        overlay = document.createElement('div');
-        overlay.id = 'notedis-overlay';
-        overlay.style.cssText = `
+            `,document.head.appendChild(e)}y=document.createElement(`div`),y.id=`notedis-overlay`,y.style.cssText=`
             position: fixed;
             top: 0;
             left: 0;
@@ -1244,26 +534,21 @@
             align-items: center;
             justify-content: center;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        `;
-
-        overlay.style.setProperty('--ntd-accent', config.color);
-        overlay.style.setProperty('--ntd-accent-ink', readableInkOn(config.color));
-
-        overlay.innerHTML = `
-            <div class="notedis-modal-content ntd-card" dir="${textDirection()}" lang="${language}" role="dialog" aria-modal="true" aria-labelledby="notedis-title">
+        `,y.style.setProperty(`--ntd-accent`,t.color),y.style.setProperty(`--ntd-accent-ink`,f(t.color)),y.innerHTML=`
+            <div class="notedis-modal-content ntd-card" dir="${c()}" lang="${i}" role="dialog" aria-modal="true" aria-labelledby="notedis-title">
                 <div id="notedis-drag-overlay" class="ntd-drop" style="display: none;">
                     <div>
-                        <div>${h('dropTitle')}</div>
-                        <div style="margin-top: 6px; font-size: 13px; font-weight: 400; opacity: 0.9;">${h('dropHint')}</div>
+                        <div>${s(`dropTitle`)}</div>
+                        <div style="margin-top: 6px; font-size: 13px; font-weight: 400; opacity: 0.9;">${s(`dropHint`)}</div>
                     </div>
                 </div>
 
                 <div class="ntd-head">
                     <div>
-                        <h3 id="notedis-title" class="ntd-title">${h('heading')}</h3>
-                        <p class="ntd-sub">${h('intro')}</p>
+                        <h3 id="notedis-title" class="ntd-title">${s(`heading`)}</h3>
+                        <p class="ntd-sub">${s(`intro`)}</p>
                     </div>
-                    <button type="button" id="notedis-close" class="ntd-close" aria-label="${h('close')}">
+                    <button type="button" id="notedis-close" class="ntd-close" aria-label="${s(`close`)}">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                     </button>
                 </div>
@@ -1272,7 +557,7 @@
 
                 <form id="notedis-form">
                     <div class="ntd-field">
-                        <span class="ntd-label">${h('screenshotLabel')} <span class="ntd-hint">${h('screenshotHint')}</span></span>
+                        <span class="ntd-label">${s(`screenshotLabel`)} <span class="ntd-hint">${s(`screenshotHint`)}</span></span>
 
                         <div class="ntd-capture">
                             <span class="ntd-corner ntd-corner-tl"></span>
@@ -1281,18 +566,18 @@
                             <span class="ntd-corner ntd-corner-br"></span>
                             <button type="button" id="notedis-take-screenshot" class="ntd-btn">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>
-                                <span class="ntd-btn-label">${h('capture')}</span>
+                                <span class="ntd-btn-label">${s(`capture`)}</span>
                             </button>
                             <button type="button" id="notedis-upload-file-btn" class="ntd-btn">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>
-                                <span class="ntd-btn-label">${h('upload')}</span>
+                                <span class="ntd-btn-label">${s(`upload`)}</span>
                             </button>
                         </div>
 
                         <input type="file" id="notedis-file-input" style="display: none;" accept="image/*">
 
                         <div id="notedis-screenshot-preview" style="display: none;">
-                            <p class="ntd-note">${h('capturedNote')}</p>
+                            <p class="ntd-note">${s(`capturedNote`)}</p>
                             <div id="notedis-screenshot-thumbnail" class="ntd-thumb"></div>
                         </div>
 
@@ -1302,70 +587,70 @@
                                     <div id="notedis-file-name" class="ntd-file-name"></div>
                                     <div id="notedis-file-size" class="ntd-file-size"></div>
                                 </div>
-                                <button type="button" id="notedis-remove-file" class="ntd-link">${h('remove')}</button>
+                                <button type="button" id="notedis-remove-file" class="ntd-link">${s(`remove`)}</button>
                             </div>
                         </div>
                     </div>
 
                     <div class="ntd-field">
-                        <label class="ntd-label" for="notedis-message">${h('messageLabel')}</label>
+                        <label class="ntd-label" for="notedis-message">${s(`messageLabel`)}</label>
                         <div style="position: relative;">
-                            <textarea id="notedis-message" name="message" class="ntd-input" required placeholder="${h('messagePlaceholder')}"></textarea>
+                            <textarea id="notedis-message" name="message" class="ntd-input" required placeholder="${s(`messagePlaceholder`)}"></textarea>
                             <div id="notedis-char-counter" class="ntd-counter">0/500</div>
                         </div>
                     </div>
 
                     <div id="notedis-email-field" class="ntd-field">
-                        <label class="ntd-label" for="notedis-email">${h('emailLabel')} <span class="ntd-hint">${h('emailHint')}</span></label>
-                        <input id="notedis-email" type="email" name="email" class="ntd-input" required placeholder="${h('emailPlaceholder')}">
+                        <label class="ntd-label" for="notedis-email">${s(`emailLabel`)} <span class="ntd-hint">${s(`emailHint`)}</span></label>
+                        <input id="notedis-email" type="email" name="email" class="ntd-input" required placeholder="${s(`emailPlaceholder`)}">
                     </div>
                     <div id="notedis-email-remembered" class="ntd-remembered" style="display: none;">
-                        ${h('sendingAs')} <strong id="notedis-email-remembered-address"></strong>
-                        <button type="button" id="notedis-change-email" class="ntd-link">${h('change')}</button>
+                        ${s(`sendingAs`)} <strong id="notedis-email-remembered-address"></strong>
+                        <button type="button" id="notedis-change-email" class="ntd-link">${s(`change`)}</button>
                     </div>
 
-                    ${siteFields.title || siteFields.category || siteFields.priority ? `
+                    ${J.title||J.category||J.priority?`
                     <details id="notedis-more-details" class="ntd-more">
                         <summary>
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
-                            ${h('addDetails')}
+                            ${s(`addDetails`)}
                         </summary>
                         <div class="ntd-more-body">
-                            ${siteFields.title ? `
+                            ${J.title?`
                             <div class="ntd-field">
-                                <label class="ntd-label" for="notedis-title-input">${h('titleLabel')}</label>
-                                <input id="notedis-title-input" type="text" name="title" class="ntd-input" placeholder="${h('titlePlaceholder')}" minlength="3" maxlength="255">
+                                <label class="ntd-label" for="notedis-title-input">${s(`titleLabel`)}</label>
+                                <input id="notedis-title-input" type="text" name="title" class="ntd-input" placeholder="${s(`titlePlaceholder`)}" minlength="3" maxlength="255">
                             </div>
-                            ` : ''}
-                            ${siteFields.category ? `
+                            `:``}
+                            ${J.category?`
                             <div class="ntd-field">
-                                <span class="ntd-label">${h('typeLabel')}</span>
-                                <div class="ntd-seg" role="radiogroup" aria-label="${h('typeLabel')}">
-                                    <label><input type="radio" name="category" value="bug" required checked><span>${h('typeBug')}</span></label>
-                                    <label><input type="radio" name="category" value="feature" required><span>${h('typeFeature')}</span></label>
-                                    <label><input type="radio" name="category" value="improvement" required><span>${h('typeImprovement')}</span></label>
-                                    <label><input type="radio" name="category" value="question" required><span>${h('typeQuestion')}</span></label>
+                                <span class="ntd-label">${s(`typeLabel`)}</span>
+                                <div class="ntd-seg" role="radiogroup" aria-label="${s(`typeLabel`)}">
+                                    <label><input type="radio" name="category" value="bug" required checked><span>${s(`typeBug`)}</span></label>
+                                    <label><input type="radio" name="category" value="feature" required><span>${s(`typeFeature`)}</span></label>
+                                    <label><input type="radio" name="category" value="improvement" required><span>${s(`typeImprovement`)}</span></label>
+                                    <label><input type="radio" name="category" value="question" required><span>${s(`typeQuestion`)}</span></label>
                                 </div>
                             </div>
-                            ` : ''}
-                            ${siteFields.priority ? `
+                            `:``}
+                            ${J.priority?`
                             <div class="ntd-field">
-                                <span class="ntd-label">${h('urgencyLabel')}</span>
-                                <div class="ntd-seg" role="radiogroup" aria-label="${h('urgencyLabel')}">
-                                    <label><input type="radio" name="priority" value="low" required checked><span>${h('urgencyLow')}</span></label>
-                                    <label><input type="radio" name="priority" value="medium" required><span>${h('urgencyMedium')}</span></label>
-                                    <label><input type="radio" name="priority" value="high" required><span>${h('urgencyHigh')}</span></label>
-                                    <label><input type="radio" name="priority" value="urgent" required><span>${h('urgencyUrgent')}</span></label>
+                                <span class="ntd-label">${s(`urgencyLabel`)}</span>
+                                <div class="ntd-seg" role="radiogroup" aria-label="${s(`urgencyLabel`)}">
+                                    <label><input type="radio" name="priority" value="low" required checked><span>${s(`urgencyLow`)}</span></label>
+                                    <label><input type="radio" name="priority" value="medium" required><span>${s(`urgencyMedium`)}</span></label>
+                                    <label><input type="radio" name="priority" value="high" required><span>${s(`urgencyHigh`)}</span></label>
+                                    <label><input type="radio" name="priority" value="urgent" required><span>${s(`urgencyUrgent`)}</span></label>
                                 </div>
                             </div>
-                            ` : ''}
+                            `:``}
                         </div>
                     </details>
-                    ` : ''}
+                    `:``}
 
                     <div class="ntd-actions">
-                        <button type="button" id="notedis-cancel" class="ntd-btn ntd-btn-quiet">${h('cancel')}</button>
-                        <button type="submit" class="ntd-btn ntd-btn-primary">${h('submit')}</button>
+                        <button type="button" id="notedis-cancel" class="ntd-btn ntd-btn-quiet">${s(`cancel`)}</button>
+                        <button type="submit" class="ntd-btn ntd-btn-primary">${s(`submit`)}</button>
                     </div>
                 </form>
 
@@ -1382,455 +667,7 @@
                 </div>
                 </div>
             </div>
-        `;
-
-        const branding = brandingLink();
-
-        if (branding) {
-            overlay.querySelector('.ntd-body').appendChild(branding);
-        }
-
-        document.body.appendChild(overlay);
-
-        // Add event listeners
-        overlay.querySelector('#notedis-close').addEventListener('click', closeFeedbackModal);
-        overlay.querySelector('#notedis-cancel').addEventListener('click', closeFeedbackModal);
-        overlay.addEventListener('click', (e) => {
-            if (e.target === overlay) closeFeedbackModal();
-        });
-
-        // Handle form submission
-        overlay.querySelector('#notedis-form').addEventListener('submit', handleSubmit);
-
-        // Handle screenshot button and preview
-        const takeScreenshotBtn = overlay.querySelector('#notedis-take-screenshot');
-        const screenshotPreview = overlay.querySelector('#notedis-screenshot-preview');
-
-        if (takeScreenshotBtn) {
-            takeScreenshotBtn.addEventListener('click', takeScreenshot);
-        }
-
-        const screenshotThumbnail = overlay.querySelector('#notedis-screenshot-thumbnail');
-        if (screenshotThumbnail) {
-            screenshotThumbnail.addEventListener('click', () => {
-                if (screenshotData) {
-                    openAnnotationEditor();
-                }
-            });
-        }
-
-        // Handle file upload
-        uploadedFile = null; // Reset for new modal
-        const fileInput = overlay.querySelector('#notedis-file-input');
-        const uploadFileBtn = overlay.querySelector('#notedis-upload-file-btn');
-        const filePreview = overlay.querySelector('#notedis-file-preview');
-        const fileName = overlay.querySelector('#notedis-file-name');
-        const fileSize = overlay.querySelector('#notedis-file-size');
-        const removeFileBtn = overlay.querySelector('#notedis-remove-file');
-        const modalContent = overlay.querySelector('.notedis-modal-content');
-        const dragOverlay = overlay.querySelector('#notedis-drag-overlay');
-
-        uploadFileBtn.addEventListener('click', () => {
-            fileInput.click();
-        });
-
-        fileInput.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (file) {
-                handleFileSelection(file);
-            }
-        });
-
-        // Drag and drop functionality on entire modal
-        let dragCounter = 0;
-
-        modalContent.addEventListener('dragenter', (e) => {
-            e.preventDefault();
-            dragCounter++;
-            if (dragCounter === 1) {
-                dragOverlay.style.display = 'flex';
-            }
-        });
-
-        modalContent.addEventListener('dragleave', (e) => {
-            e.preventDefault();
-            dragCounter--;
-            if (dragCounter === 0) {
-                dragOverlay.style.display = 'none';
-            }
-        });
-
-        modalContent.addEventListener('dragover', (e) => {
-            e.preventDefault();
-        });
-
-        modalContent.addEventListener('drop', (e) => {
-            e.preventDefault();
-            dragCounter = 0;
-            dragOverlay.style.display = 'none';
-
-            const file = e.dataTransfer.files[0];
-            if (file) {
-                handleFileSelection(file);
-            }
-        });
-
-        removeFileBtn.addEventListener('click', () => {
-            uploadedFile = null;
-            fileInput.value = '';
-            filePreview.style.display = 'none';
-        });
-
-        function handleFileSelection(file) {
-            // Check file size (25MB limit)
-            const maxSize = 25 * 1024 * 1024; // 25MB in bytes
-            if (file.size > maxSize) {
-                showToast(t('fileTooLarge'), 'error');
-                return;
-            }
-
-            // Validate file type (images only)
-            if (!file.type.startsWith('image/')) {
-                showToast(t('fileNotImage'), 'error');
-                return;
-            }
-
-            uploadedFile = file;
-
-            // Format file size
-            const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
-            const sizeInKB = (file.size / 1024).toFixed(2);
-            const displaySize = file.size > 1024 * 1024 ? `${sizeInMB} MB` : `${sizeInKB} KB`;
-
-            // Update preview
-            fileName.textContent = file.name;
-            fileSize.textContent = displaySize;
-
-            // Show preview
-            filePreview.style.display = 'block';
-
-            // Show success toast
-            showToast(t('fileUploaded', { name: file.name }), 'success');
-        }
-
-        applyRememberedEmail(overlay);
-        revealInvalidDetails(overlay);
-
-        // Handle character counter for message field
-        const messageField = overlay.querySelector('textarea[name="message"]');
-        const charCounter = overlay.querySelector('#notedis-char-counter');
-        messageField.addEventListener('input', () => {
-            const count = messageField.value.length;
-            charCounter.textContent = `${count}/500`;
-            if (count > 500) {
-                charCounter.style.color = '#ef4444';
-            } else {
-                charCounter.style.color = '#9ca3af';
-            }
-        });
-
-        // Start in the message box
-        setTimeout(() => {
-            messageField.focus();
-        }, 100);
-    }
-
-    function closeFeedbackModal() {
-        if (overlay) {
-            document.body.removeChild(overlay);
-            overlay = null;
-        }
-        isOpen = false;
-        screenshotData = null;
-        captureMethod = null;
-    }
-
-    let captureLibrary = null;
-
-    // The page renderer is a separate file, fetched only when someone on a site
-    // that opted in asks for a screenshot.
-    function loadCaptureLibrary() {
-        if (!captureLibrary) {
-            captureLibrary = new Promise((resolve, reject) => {
-                if (window.modernScreenshot) {
-                    resolve(window.modernScreenshot);
-                    return;
-                }
-
-                const script = document.createElement('script');
-                script.src = config.captureLibraryUrl || `${config.assetBaseUrl}/js/vendor/modern-screenshot.js`;
-                script.onload = () => window.modernScreenshot
-                    ? resolve(window.modernScreenshot)
-                    : reject(new Error('Page capture did not load'));
-                script.onerror = () => reject(new Error('Page capture could not be loaded'));
-                document.head.appendChild(script);
-            }).catch((error) => {
-                captureLibrary = null;
-                throw error;
-            });
-        }
-
-        return captureLibrary;
-    }
-
-    // Draw the visible part of the page from its own HTML and styles, so the
-    // visitor is not shown the browser's screen-sharing prompt.
-    async function capturePage() {
-        const library = await loadCaptureLibrary();
-        const scrollX = window.scrollX;
-        const scrollY = window.scrollY;
-
-        // The copy of the page is shifted up to the scroll position. Fixed elements
-        // would shift with it, so mark them and shift them back in the copy. In the
-        // copy they are placed relative to the body, so the body's own position on
-        // screen is the distance to move them.
-        const bodyBox = document.body.getBoundingClientRect();
-        const fixedElements = [];
-        document.querySelectorAll('body *').forEach((element) => {
-            if (getComputedStyle(element).position === 'fixed') {
-                element.setAttribute('data-notedis-fixed', '');
-                fixedElements.push(element);
-            }
-        });
-
-        try {
-            return await library.domToCanvas(document.documentElement, {
-                width: window.innerWidth,
-                height: window.innerHeight,
-                scale: Math.min(window.devicePixelRatio || 1, 2),
-                backgroundColor: getComputedStyle(document.body).backgroundColor === 'rgba(0, 0, 0, 0)'
-                    ? '#ffffff'
-                    : getComputedStyle(document.body).backgroundColor,
-                timeout: 8000,
-                style: {
-                    transform: `translate(${-scrollX}px, ${-scrollY}px)`,
-                    transformOrigin: 'top left',
-                },
-                filter: (node) => !(node.id && String(node.id).startsWith('notedis')),
-                onCloneNode: (cloned) => {
-                    cloned.querySelectorAll('[data-notedis-fixed]').forEach((element) => {
-                        element.style.transform = `translate(${-bodyBox.left}px, ${-bodyBox.top}px) ${element.style.transform || ''}`;
-                    });
-                },
-            });
-        } finally {
-            fixedElements.forEach((element) => element.removeAttribute('data-notedis-fixed'));
-        }
-    }
-
-    function canShareScreen() {
-        return !isMobileDevice() && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
-    }
-
-    // Draw the page itself instead of the screen-sharing prompt when the site
-    // opted in, or always on phones, where screen sharing is unavailable.
-    function shouldUsePageCapture() {
-        return siteCapture === 'page' || isMobileDevice();
-    }
-
-    // Sites that opted in, and all phones, get the page renderer first. If it
-    // fails, desktop browsers fall back to the screen-sharing prompt; phones
-    // cannot, so they surface the error and the upload option.
-    async function captureScreenshot() {
-        if (shouldUsePageCapture()) {
-            try {
-                const canvas = await capturePage();
-                captureMethod = 'page';
-
-                return canvas;
-            } catch (error) {
-                debugLog('Page capture failed:', error && error.message);
-
-                if (!canShareScreen()) {
-                    throw new Error(t('captureFailedPage'));
-                }
-            }
-        }
-
-        const canvas = await takeScreenshotSafe();
-        captureMethod = 'screen';
-
-        return canvas;
-    }
-
-    async function takeScreenshotSafe() {
-        debugLog('Starting screenshot capture with native Screen Capture API...');
-
-        // Use native Screen Capture API only
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-            throw new Error('Screen Capture API not supported. Please use the file upload option instead.');
-        }
-
-        try {
-            debugLog('Requesting screen capture permission...');
-            const stream = await navigator.mediaDevices.getDisplayMedia({
-                preferCurrentTab: true,
-                selfBrowserSurface: "include",
-                video: {
-                    mediaSource: 'screen',
-                    width: { ideal: 4096 },
-                    height: { ideal: 2160 }
-                }
-            });
-
-            const video = document.createElement('video');
-            video.srcObject = stream;
-            video.play();
-
-            return new Promise((resolve, reject) => {
-                video.onloadedmetadata = () => {
-                    const canvas = document.createElement('canvas');
-                    const ctx = canvas.getContext('2d');
-                    canvas.width = video.videoWidth;
-                    canvas.height = video.videoHeight;
-                    ctx.drawImage(video, 0, 0);
-
-                    // Stop the stream
-                    stream.getTracks().forEach(track => track.stop());
-
-                    debugLog('Screenshot captured successfully');
-                    resolve(canvas);
-                };
-
-                video.onerror = () => {
-                    stream.getTracks().forEach(track => track.stop());
-                    reject(new Error('Failed to load video stream'));
-                };
-            });
-        } catch (error) {
-            debugLog('Screen Capture API failed:', error.message);
-
-            // Provide user-friendly error messages
-            if (error.name === 'NotAllowedError') {
-                throw new Error(t('capturePermission'));
-            } else if (error.name === 'NotSupportedError') {
-                throw new Error(t('captureUnsupportedDevice'));
-            } else if (error.message && error.message.includes('cancelled')) {
-                throw new Error(t('captureCancelled'));
-            }
-
-            throw error;
-        }
-    }
-
-
-    async function takeScreenshot() {
-        try {
-            const takeScreenshotBtn = overlay.querySelector('#notedis-take-screenshot');
-            takeScreenshotBtn.querySelector('.ntd-btn-label').textContent = t('capturing');
-            takeScreenshotBtn.disabled = true;
-
-            // Always hide the modal completely for clean screenshot
-            overlay.style.display = 'none';
-
-            // Wait for DOM to update and any animations to complete
-            await new Promise(resolve => setTimeout(resolve, 300));
-
-            const canvas = await captureScreenshot();
-
-            // Show modal again
-            overlay.style.display = 'flex';
-
-            // Store screenshot data with annotation support
-            screenshotData = {
-                canvas: canvas,
-                originalDataUrl: canvas.toDataURL('image/png'),
-                annotations: [],
-                width: canvas.width,
-                height: canvas.height
-            };
-
-            // Initialize annotation history
-            annotationHistory = [];
-
-            // Show preview
-            const thumbnail = overlay.querySelector('#notedis-screenshot-thumbnail');
-            const preview = overlay.querySelector('#notedis-screenshot-preview');
-            thumbnail.style.backgroundImage = `url(${screenshotData.originalDataUrl})`;
-            preview.style.display = 'block';
-
-            // Reset button
-            takeScreenshotBtn.querySelector('.ntd-btn-label').textContent = t('retake');
-            takeScreenshotBtn.disabled = false;
-
-            // Show success toast
-            showToast(t('capturedToast'), 'success');
-
-            // Automatically open annotation editor after taking screenshot
-            openAnnotationEditor();
-        } catch (error) {
-            console.error('Screenshot failed:', error);
-            overlay.style.display = 'flex';
-
-            const takeScreenshotBtn = overlay.querySelector('#notedis-take-screenshot');
-
-            // Nothing to reset if the capture button is not on this form.
-            if (!takeScreenshotBtn) {
-                return;
-            }
-
-            // If user cancelled, just reset button silently
-            if (error.name === 'NotAllowedError' || error.message.includes('denied') || error.message.includes('cancelled')) {
-                takeScreenshotBtn.querySelector('.ntd-btn-label').textContent = t('capture');
-                takeScreenshotBtn.disabled = false;
-
-                // Show toast notification at top right
-                showToast(t('cancelledToast'));
-                return;
-            }
-
-            // Provide helpful error messages based on error type
-            let errorMessage = t('captureFailed');
-
-            if (error.name === 'NotSupportedError') {
-                errorMessage = t('captureUnsupportedBrowser');
-            } else if (error.message && error.message.includes('Screen Capture API not supported')) {
-                errorMessage = t('captureUnsupportedDevice');
-            } else if (error.message && error.message.includes('could not capture this page')) {
-                errorMessage = error.message;
-            }
-
-            showToast(errorMessage, 'error');
-
-            takeScreenshotBtn.querySelector('.ntd-btn-label').textContent = t('capture');
-            takeScreenshotBtn.disabled = false;
-        }
-    }
-
-    // localStorage functions for annotation sizes
-    function loadAnnotationSizes() {
-        try {
-            const saved = localStorage.getItem('notedis_annotation_sizes');
-            if (saved) {
-                return JSON.parse(saved);
-            }
-        } catch (e) {
-            debugLog('Could not load annotation sizes from localStorage:', e);
-        }
-        // Return defaults if nothing saved
-        return {
-            arrow: 'large',
-            text: '32'
-        };
-    }
-
-    function saveAnnotationSize(tool, size) {
-        try {
-            const sizes = loadAnnotationSizes();
-            sizes[tool] = size;
-            localStorage.setItem('notedis_annotation_sizes', JSON.stringify(sizes));
-        } catch (e) {
-            debugLog('Could not save annotation size to localStorage:', e);
-        }
-    }
-
-    function openAnnotationEditor() {
-        if (!screenshotData) return;
-
-        // Create annotation editor overlay
-        const annotationOverlay = document.createElement('div');
-        annotationOverlay.id = 'notedis-annotation-editor';
-        annotationOverlay.style.cssText = `
+        `;let n=fe();n&&y.querySelector(`.ntd-body`).appendChild(n),document.body.appendChild(y),y.querySelector(`#notedis-close`).addEventListener(`click`,L),y.querySelector(`#notedis-cancel`).addEventListener(`click`,L),y.addEventListener(`click`,e=>{e.target===y&&L()}),y.querySelector(`#notedis-form`).addEventListener(`submit`,de);let r=y.querySelector(`#notedis-take-screenshot`);y.querySelector(`#notedis-screenshot-preview`),r&&r.addEventListener(`click`,oe);let a=y.querySelector(`#notedis-screenshot-thumbnail`);a&&a.addEventListener(`click`,()=>{b&&H()}),C=null;let l=y.querySelector(`#notedis-file-input`),u=y.querySelector(`#notedis-upload-file-btn`),d=y.querySelector(`#notedis-file-preview`),p=y.querySelector(`#notedis-file-name`),m=y.querySelector(`#notedis-file-size`),h=y.querySelector(`#notedis-remove-file`),v=y.querySelector(`.notedis-modal-content`),x=y.querySelector(`#notedis-drag-overlay`);u.addEventListener(`click`,()=>{l.click()}),l.addEventListener(`change`,e=>{let t=e.target.files[0];t&&E(t)});let S=0;v.addEventListener(`dragenter`,e=>{e.preventDefault(),S++,S===1&&(x.style.display=`flex`)}),v.addEventListener(`dragleave`,e=>{e.preventDefault(),S--,S===0&&(x.style.display=`none`)}),v.addEventListener(`dragover`,e=>{e.preventDefault()}),v.addEventListener(`drop`,e=>{e.preventDefault(),S=0,x.style.display=`none`;let t=e.dataTransfer.files[0];t&&E(t)}),h.addEventListener(`click`,()=>{C=null,l.value=``,d.style.display=`none`});function E(e){if(e.size>26214400){T(o(`fileTooLarge`),`error`);return}if(!e.type.startsWith(`image/`)){T(o(`fileNotImage`),`error`);return}C=e;let t=(e.size/1048576).toFixed(2),n=(e.size/1024).toFixed(2),r=e.size>1048576?`${t} MB`:`${n} KB`;p.textContent=e.name,m.textContent=r,d.style.display=`block`,T(o(`fileUploaded`,{name:e.name}),`success`)}he(y),ge(y);let D=y.querySelector(`textarea[name="message"]`),O=y.querySelector(`#notedis-char-counter`);D.addEventListener(`input`,()=>{let e=D.value.length;O.textContent=`${e}/500`,e>500?O.style.color=`#ef4444`:O.style.color=`#9ca3af`}),setTimeout(()=>{D.focus()},100)}function L(){y&&(document.body.removeChild(y),y=null),_=!1,b=null,x=null}let R=null;function te(){return R||(R=new Promise((e,n)=>{if(window.modernScreenshot){e(window.modernScreenshot);return}let r=document.createElement(`script`);r.src=t.captureLibraryUrl||`${t.assetBaseUrl}/js/vendor/modern-screenshot.js`,r.onload=()=>window.modernScreenshot?e(window.modernScreenshot):n(Error(`Page capture did not load`)),r.onerror=()=>n(Error(`Page capture could not be loaded`)),document.head.appendChild(r)}).catch(e=>{throw R=null,e})),R}async function z(){let e=await te(),t=window.scrollX,n=window.scrollY,r=document.body.getBoundingClientRect(),i=[];document.querySelectorAll(`body *`).forEach(e=>{getComputedStyle(e).position===`fixed`&&(e.setAttribute(`data-notedis-fixed`,``),i.push(e))});try{return await e.domToCanvas(document.documentElement,{width:window.innerWidth,height:window.innerHeight,scale:Math.min(window.devicePixelRatio||1,2),backgroundColor:getComputedStyle(document.body).backgroundColor===`rgba(0, 0, 0, 0)`?`#ffffff`:getComputedStyle(document.body).backgroundColor,timeout:8e3,style:{transform:`translate(${-t}px, ${-n}px)`,transformOrigin:`top left`},filter:e=>!(e.id&&String(e.id).startsWith(`notedis`)),onCloneNode:e=>{e.querySelectorAll(`[data-notedis-fixed]`).forEach(e=>{e.style.transform=`translate(${-r.left}px, ${-r.top}px) ${e.style.transform||``}`})}})}finally{i.forEach(e=>e.removeAttribute(`data-notedis-fixed`))}}function ne(){return!m()&&!!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia)}function re(){return Y===`page`||m()}async function ie(){if(re())try{let e=await z();return x=`page`,e}catch(e){if(p(`Page capture failed:`,e&&e.message),!ne())throw Error(o(`captureFailedPage`))}let e=await ae();return x=`screen`,e}async function ae(){if(p(`Starting screenshot capture with native Screen Capture API...`),!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia)throw Error(`Screen Capture API not supported. Please use the file upload option instead.`);try{p(`Requesting screen capture permission...`);let e=await navigator.mediaDevices.getDisplayMedia({preferCurrentTab:!0,selfBrowserSurface:`include`,video:{mediaSource:`screen`,width:{ideal:4096},height:{ideal:2160}}}),t=document.createElement(`video`);return t.srcObject=e,t.play(),new Promise((n,r)=>{t.onloadedmetadata=()=>{let r=document.createElement(`canvas`),i=r.getContext(`2d`);r.width=t.videoWidth,r.height=t.videoHeight,i.drawImage(t,0,0),e.getTracks().forEach(e=>e.stop()),p(`Screenshot captured successfully`),n(r)},t.onerror=()=>{e.getTracks().forEach(e=>e.stop()),r(Error(`Failed to load video stream`))}})}catch(e){throw p(`Screen Capture API failed:`,e.message),e.name===`NotAllowedError`?Error(o(`capturePermission`)):e.name===`NotSupportedError`?Error(o(`captureUnsupportedDevice`)):e.message&&e.message.includes(`cancelled`)?Error(o(`captureCancelled`)):e}}async function oe(){try{let e=y.querySelector(`#notedis-take-screenshot`);e.querySelector(`.ntd-btn-label`).textContent=o(`capturing`),e.disabled=!0,y.style.display=`none`,await new Promise(e=>setTimeout(e,300));let t=await ie();y.style.display=`flex`,b={canvas:t,originalDataUrl:t.toDataURL(`image/png`),annotations:[],width:t.width,height:t.height},S=[];let n=y.querySelector(`#notedis-screenshot-thumbnail`),r=y.querySelector(`#notedis-screenshot-preview`);n.style.backgroundImage=`url(${b.originalDataUrl})`,r.style.display=`block`,e.querySelector(`.ntd-btn-label`).textContent=o(`retake`),e.disabled=!1,T(o(`capturedToast`),`success`),H()}catch(e){console.error(`Screenshot failed:`,e),y.style.display=`flex`;let t=y.querySelector(`#notedis-take-screenshot`);if(!t)return;if(e.name===`NotAllowedError`||e.message.includes(`denied`)||e.message.includes(`cancelled`)){t.querySelector(`.ntd-btn-label`).textContent=o(`capture`),t.disabled=!1,T(o(`cancelledToast`));return}let n=o(`captureFailed`);e.name===`NotSupportedError`?n=o(`captureUnsupportedBrowser`):e.message&&e.message.includes(`Screen Capture API not supported`)?n=o(`captureUnsupportedDevice`):e.message&&e.message.includes(`could not capture this page`)&&(n=e.message),T(n,`error`),t.querySelector(`.ntd-btn-label`).textContent=o(`capture`),t.disabled=!1}}function B(){try{let e=localStorage.getItem(`notedis_annotation_sizes`);if(e)return JSON.parse(e)}catch(e){p(`Could not load annotation sizes from localStorage:`,e)}return{arrow:`large`,text:`32`}}function V(e,t){try{let n=B();n[e]=t,localStorage.setItem(`notedis_annotation_sizes`,JSON.stringify(n))}catch(e){p(`Could not save annotation size to localStorage:`,e)}}function H(){if(!b)return;let e=document.createElement(`div`);e.id=`notedis-annotation-editor`,e.style.cssText=`
             position: fixed;
             top: 0;
             left: 0;
@@ -1841,17 +678,7 @@
             display: flex;
             flex-direction: column;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        `;
-
-        // The toolbar floats over the top of the overlay and wraps onto more
-        // rows the narrower the screen is, so reserve more height for it on a
-        // phone. This keeps the whole canvas below the toolbar and reachable.
-        const toolbarReserve = window.innerWidth < 640 ? 210 : 120;
-        const maxWidth = Math.min(window.innerWidth - 40, screenshotData.canvas.width);
-        const maxHeight = window.innerHeight - toolbarReserve;
-        const scale = Math.min(maxWidth / screenshotData.canvas.width, maxHeight / screenshotData.canvas.height);
-
-        annotationOverlay.innerHTML = `
+        `;let t=window.innerWidth<640?210:120,n=Math.min(window.innerWidth-40,b.canvas.width),r=window.innerHeight-t,i=Math.min(n/b.canvas.width,r/b.canvas.height);e.innerHTML=`
             <!-- Floating Widget Bar -->
             <div id="notedis-floating-toolbar" style="
                 position: fixed;
@@ -1875,7 +702,7 @@
             ">
                 <!-- Tool Buttons with SVG Icons -->
                 <div style="display: flex; gap: 4px; padding-right: 12px; border-right: 1px solid rgba(255, 255, 255, 0.2);">
-                    <button id="notedis-tool-arrow" class="notedis-tool-btn active" data-tool="arrow" title="${h('toolArrow')} (1)" style="
+                    <button id="notedis-tool-arrow" class="notedis-tool-btn active" data-tool="arrow" title="${s(`toolArrow`)} (1)" style="
                         background: #007cba;
                         border: none;
                         border-radius: 12px;
@@ -1893,7 +720,7 @@
                         </svg>
                     </button>
 
-                    <button id="notedis-tool-text" class="notedis-tool-btn" data-tool="text" title="${h('toolText')} (2)" style="
+                    <button id="notedis-tool-text" class="notedis-tool-btn" data-tool="text" title="${s(`toolText`)} (2)" style="
                         background: rgba(255, 255, 255, 0.1);
                         border: none;
                         border-radius: 12px;
@@ -1912,7 +739,7 @@
                         </svg>
                     </button>
 
-                    <button id="notedis-tool-highlight" class="notedis-tool-btn" data-tool="highlight" title="${h('toolHighlight')} (3)" style="
+                    <button id="notedis-tool-highlight" class="notedis-tool-btn" data-tool="highlight" title="${s(`toolHighlight`)} (3)" style="
                         background: rgba(255, 255, 255, 0.1);
                         border: none;
                         border-radius: 12px;
@@ -1931,7 +758,7 @@
                         </svg>
                     </button>
 
-                    <button id="notedis-tool-rectangle" class="notedis-tool-btn" data-tool="rectangle" title="${h('toolRectangle')} (4)" style="
+                    <button id="notedis-tool-rectangle" class="notedis-tool-btn" data-tool="rectangle" title="${s(`toolRectangle`)} (4)" style="
                         background: rgba(255, 255, 255, 0.1);
                         border: none;
                         border-radius: 12px;
@@ -1948,7 +775,7 @@
                         </svg>
                     </button>
 
-                    <button id="notedis-tool-circle" class="notedis-tool-btn" data-tool="circle" title="${h('toolCircle')} (5)" style="
+                    <button id="notedis-tool-circle" class="notedis-tool-btn" data-tool="circle" title="${s(`toolCircle`)} (5)" style="
                         background: rgba(255, 255, 255, 0.1);
                         border: none;
                         border-radius: 12px;
@@ -1981,11 +808,11 @@
                         min-width: 80px;
                         cursor: pointer;
                     ">
-                        <option value="xs" style="background: #333; color: white;">${h('sizeXs')}</option>
-                        <option value="small" style="background: #333; color: white;">${h('sizeSmall')}</option>
-                        <option value="medium" style="background: #333; color: white;">${h('sizeMedium')}</option>
-                        <option value="large" selected style="background: #333; color: white;">${h('sizeLarge')}</option>
-                        <option value="xl" style="background: #333; color: white;">${h('sizeXl')}</option>
+                        <option value="xs" style="background: #333; color: white;">${s(`sizeXs`)}</option>
+                        <option value="small" style="background: #333; color: white;">${s(`sizeSmall`)}</option>
+                        <option value="medium" style="background: #333; color: white;">${s(`sizeMedium`)}</option>
+                        <option value="large" selected style="background: #333; color: white;">${s(`sizeLarge`)}</option>
+                        <option value="xl" style="background: #333; color: white;">${s(`sizeXl`)}</option>
                     </select>
                 </div>
 
@@ -2005,11 +832,11 @@
                         min-width: 80px;
                         cursor: pointer;
                     ">
-                        <option value="16" style="background: #333; color: white;">${h('sizeSmall')}</option>
-                        <option value="24" style="background: #333; color: white;">${h('sizeMedium')}</option>
-                        <option value="32" selected style="background: #333; color: white;">${h('sizeLarge')}</option>
-                        <option value="48" style="background: #333; color: white;">${h('sizeXl')}</option>
-                        <option value="64" style="background: #333; color: white;">${h('sizeXxl')}</option>
+                        <option value="16" style="background: #333; color: white;">${s(`sizeSmall`)}</option>
+                        <option value="24" style="background: #333; color: white;">${s(`sizeMedium`)}</option>
+                        <option value="32" selected style="background: #333; color: white;">${s(`sizeLarge`)}</option>
+                        <option value="48" style="background: #333; color: white;">${s(`sizeXl`)}</option>
+                        <option value="64" style="background: #333; color: white;">${s(`sizeXxl`)}</option>
                     </select>
                 </div>
 
@@ -2029,19 +856,19 @@
                         min-width: 70px;
                         cursor: pointer;
                     ">
-                        <option value="#ff0000" selected style="background: #333; color: white;">🔴 ${h('colorRed')}</option>
-                        <option value="#00ff00" style="background: #333; color: white;">🟢 ${h('colorGreen')}</option>
-                        <option value="#0000ff" style="background: #333; color: white;">🔵 ${h('colorBlue')}</option>
-                        <option value="#ffff00" style="background: #333; color: white;">🟡 ${h('colorYellow')}</option>
-                        <option value="#ff00ff" style="background: #333; color: white;">🟣 ${h('colorPurple')}</option>
-                        <option value="#000000" style="background: #333; color: white;">⚫ ${h('colorBlack')}</option>
-                        <option value="#ffffff" style="background: #333; color: white;">⚪ ${h('colorWhite')}</option>
+                        <option value="#ff0000" selected style="background: #333; color: white;">🔴 ${s(`colorRed`)}</option>
+                        <option value="#00ff00" style="background: #333; color: white;">🟢 ${s(`colorGreen`)}</option>
+                        <option value="#0000ff" style="background: #333; color: white;">🔵 ${s(`colorBlue`)}</option>
+                        <option value="#ffff00" style="background: #333; color: white;">🟡 ${s(`colorYellow`)}</option>
+                        <option value="#ff00ff" style="background: #333; color: white;">🟣 ${s(`colorPurple`)}</option>
+                        <option value="#000000" style="background: #333; color: white;">⚫ ${s(`colorBlack`)}</option>
+                        <option value="#ffffff" style="background: #333; color: white;">⚪ ${s(`colorWhite`)}</option>
                     </select>
                 </div>
 
                 <!-- Action Buttons -->
                 <div style="display: flex; gap: 4px; padding-left: 12px; border-left: 1px solid rgba(255, 255, 255, 0.2);">
-                    <button id="notedis-undo-annotation" title="${h('undo')} (Ctrl+Z)" style="
+                    <button id="notedis-undo-annotation" title="${s(`undo`)} (Ctrl+Z)" style="
                         background: rgba(255, 152, 0, 0.8);
                         border: none;
                         border-radius: 10px;
@@ -2059,7 +886,7 @@
                         </svg>
                     </button>
 
-                    <button id="notedis-clear-annotations" title="${h('clearAll')}" style="
+                    <button id="notedis-clear-annotations" title="${s(`clearAll`)}" style="
                         background: rgba(244, 67, 54, 0.8);
                         border: none;
                         border-radius: 10px;
@@ -2077,7 +904,7 @@
                         </svg>
                     </button>
 
-                    <button id="notedis-close-annotation" title="${h('done')} (Esc)" style="
+                    <button id="notedis-close-annotation" title="${s(`done`)} (Esc)" style="
                         background: rgba(76, 175, 80, 0.8);
                         border: none;
                         border-radius: 10px;
@@ -2100,7 +927,7 @@
                 display: flex;
                 justify-content: center;
                 align-items: center;
-                padding: ${toolbarReserve}px 20px 20px;
+                padding: ${t}px 20px 20px;
                 overflow: auto;
             ">
                 <div id="notedis-canvas-container" style="
@@ -2108,478 +935,33 @@
                     border: 2px solid #374151;
                 ">
                     <canvas id="notedis-annotation-canvas"
-                        width="${screenshotData.canvas.width}"
-                        height="${screenshotData.canvas.height}"
+                        width="${b.canvas.width}"
+                        height="${b.canvas.height}"
                         style="
-                            width: ${screenshotData.canvas.width * scale}px;
-                            height: ${screenshotData.canvas.height * scale}px;
+                            width: ${b.canvas.width*i}px;
+                            height: ${b.canvas.height*i}px;
                             cursor: crosshair;
                             display: block;
                         "
                     ></canvas>
                 </div>
             </div>
-        `;
-
-        document.body.appendChild(annotationOverlay);
-
-        // Initialize annotation canvas
-        initAnnotationCanvas();
-
-        // Load saved annotation sizes from localStorage
-        const savedSizes = loadAnnotationSizes();
-        const arrowSizeSelect = annotationOverlay.querySelector('#notedis-arrow-size');
-        const textSizeSelect = annotationOverlay.querySelector('#notedis-text-size');
-
-        if (arrowSizeSelect && savedSizes.arrow) {
-            arrowSizeSelect.value = savedSizes.arrow;
-        }
-        if (textSizeSelect && savedSizes.text) {
-            textSizeSelect.value = savedSizes.text;
-        }
-
-        // Save size preferences when changed
-        if (arrowSizeSelect) {
-            arrowSizeSelect.addEventListener('change', () => {
-                saveAnnotationSize('arrow', arrowSizeSelect.value);
-            });
-        }
-        if (textSizeSelect) {
-            textSizeSelect.addEventListener('change', () => {
-                saveAnnotationSize('text', textSizeSelect.value);
-            });
-        }
-
-        // Add event listeners
-
-        // Tool button event listeners
-        annotationOverlay.querySelectorAll('.notedis-tool-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                const clickedButton = e.currentTarget;
-
-                // Update active states with floating widget styling
-                annotationOverlay.querySelectorAll('.notedis-tool-btn').forEach(b => {
-                    b.style.background = 'rgba(255, 255, 255, 0.1)';
-                    b.classList.remove('active');
-                });
-                clickedButton.style.background = '#007cba';
-                clickedButton.classList.add('active');
-
-                // Show/hide relevant controls based on selected tool
-                const selectedTool = clickedButton.dataset.tool;
-                const arrowControls = annotationOverlay.querySelector('#notedis-arrow-controls');
-                const textControls = annotationOverlay.querySelector('#notedis-text-controls');
-
-                if (selectedTool === 'arrow' || selectedTool === 'rectangle' || selectedTool === 'circle') {
-                    arrowControls.style.display = 'flex';
-                    textControls.style.display = 'none';
-                } else if (selectedTool === 'text') {
-                    arrowControls.style.display = 'none';
-                    textControls.style.display = 'flex';
-                } else {
-                    arrowControls.style.display = 'none';
-                    textControls.style.display = 'none';
-                }
-            });
-
-            // Add hover effects for the floating buttons
-            btn.addEventListener('mouseenter', (e) => {
-                if (!e.target.classList.contains('active')) {
-                    e.target.style.background = 'rgba(255, 255, 255, 0.2)';
-                    e.target.style.transform = 'scale(1.05)';
-                }
-            });
-
-            btn.addEventListener('mouseleave', (e) => {
-                if (!e.target.classList.contains('active')) {
-                    e.target.style.background = 'rgba(255, 255, 255, 0.1)';
-                    e.target.style.transform = 'scale(1)';
-                }
-            });
-        });
-
-        // Action button event listeners with hover effects
-        const undoBtn = annotationOverlay.querySelector('#notedis-undo-annotation');
-        const clearBtn = annotationOverlay.querySelector('#notedis-clear-annotations');
-        const closeBtn = annotationOverlay.querySelector('#notedis-close-annotation');
-
-        undoBtn.addEventListener('click', undoLastAnnotation);
-        clearBtn.addEventListener('click', clearAnnotations);
-        closeBtn.addEventListener('click', closeAnnotationEditor);
-
-        // Add hover effects for action buttons
-        [undoBtn, clearBtn, closeBtn].forEach(btn => {
-            btn.addEventListener('mouseenter', (e) => {
-                e.target.style.transform = 'scale(1.1)';
-                e.target.style.filter = 'brightness(1.1)';
-            });
-
-            btn.addEventListener('mouseleave', (e) => {
-                e.target.style.transform = 'scale(1)';
-                e.target.style.filter = 'brightness(1)';
-            });
-        });
-
-        // Add keyboard shortcuts
-        const handleKeyboard = (e) => {
-            if (e.ctrlKey || e.metaKey) {
-                switch(e.key.toLowerCase()) {
-                    case 'z':
-                        e.preventDefault();
-                        undoLastAnnotation();
-                        break;
-                    case 'enter':
-                        e.preventDefault();
-                        closeAnnotationEditor();
-                        break;
-                }
-            } else {
-                switch(e.key) {
-                    case '1':
-                        annotationOverlay.querySelector('#notedis-tool-arrow').click();
-                        break;
-                    case '2':
-                        annotationOverlay.querySelector('#notedis-tool-text').click();
-                        break;
-                    case '3':
-                        annotationOverlay.querySelector('#notedis-tool-highlight').click();
-                        break;
-                    case '4':
-                        annotationOverlay.querySelector('#notedis-tool-rectangle').click();
-                        break;
-                    case '5':
-                        annotationOverlay.querySelector('#notedis-tool-circle').click();
-                        break;
-                    case 'Escape':
-                        closeAnnotationEditor();
-                        break;
-                }
-            }
-        };
-
-        document.addEventListener('keydown', handleKeyboard);
-
-        // Clean up keyboard listener when editor is closed
-        const originalCloseEditor = closeAnnotationEditor;
-        window.closeAnnotationEditor = function() {
-            document.removeEventListener('keydown', handleKeyboard);
-            originalCloseEditor();
-        };
-    }
-
-    function initAnnotationCanvas() {
-        const canvas = document.getElementById('notedis-annotation-canvas');
-        const ctx = canvas.getContext('2d');
-
-        // Draw the original screenshot
-        ctx.drawImage(screenshotData.canvas, 0, 0);
-
-        // Redraw existing annotations
-        redrawAnnotations(ctx);
-
-        let isDrawing = false;
-        let startX = 0;
-        let startY = 0;
-        let currentAnnotation = null;
-
-        // Get canvas scale for coordinate conversion
-        const rect = canvas.getBoundingClientRect();
-        const scaleX = canvas.width / rect.width;
-        const scaleY = canvas.height / rect.height;
-
-        canvas.addEventListener('mousedown', (e) => {
-            isDrawing = true;
-            const clientRect = canvas.getBoundingClientRect();
-            startX = (e.clientX - clientRect.left) * scaleX;
-            startY = (e.clientY - clientRect.top) * scaleY;
-
-            const activeButton = document.querySelector('.notedis-tool-btn.active');
-            if (!activeButton) return;
-            const activeTool = activeButton.dataset.tool;
-
-            if (activeTool === 'text') {
-                // Text tool: user draws a rectangle first, then types in it
-                const colorPicker = document.getElementById('notedis-color-picker');
-                let color = colorPicker ? colorPicker.value : '#dc2626';
-
-                currentAnnotation = {
-                    type: 'text-box-drawing',
-                    startX: startX,
-                    startY: startY,
-                    endX: startX,
-                    endY: startY,
-                    color: color
-                };
-            } else {
-                const colorPicker = document.getElementById('notedis-color-picker');
-                const arrowSizePicker = document.getElementById('notedis-arrow-size');
-                let color = colorPicker ? colorPicker.value : '#dc2626';
-
-                // For highlights, add transparency to the selected color
-                if (activeTool === 'highlight') {
-                    // Convert hex to rgba with 0.3 opacity
-                    const hex = color.replace('#', '');
-                    const r = parseInt(hex.substr(0, 2), 16);
-                    const g = parseInt(hex.substr(2, 2), 16);
-                    const b = parseInt(hex.substr(4, 2), 16);
-                    color = `rgba(${r}, ${g}, ${b}, 0.3)`;
-                }
-
-                currentAnnotation = {
-                    type: activeTool,
-                    startX: startX,
-                    startY: startY,
-                    endX: startX,
-                    endY: startY,
-                    color: color,
-                    arrowSize: arrowSizePicker ? arrowSizePicker.value : 'medium'
-                };
-            }
-        });
-
-        canvas.addEventListener('mousemove', (e) => {
-            if (!isDrawing || !currentAnnotation) return;
-
-            const clientRect = canvas.getBoundingClientRect();
-            currentAnnotation.endX = (e.clientX - clientRect.left) * scaleX;
-            currentAnnotation.endY = (e.clientY - clientRect.top) * scaleY;
-
-            // Redraw with current annotation preview
-            redrawCanvas();
-            drawAnnotation(ctx, currentAnnotation);
-        });
-
-        canvas.addEventListener('mouseup', (e) => {
-            if (isDrawing && currentAnnotation) {
-                // Special handling for text-box-drawing
-                if (currentAnnotation.type === 'text-box-drawing') {
-                    const clientRect = canvas.getBoundingClientRect();
-                    // Create text input within the drawn bounds
-                    createTextBoxInBounds(
-                        currentAnnotation.startX,
-                        currentAnnotation.startY,
-                        currentAnnotation.endX,
-                        currentAnnotation.endY,
-                        currentAnnotation.color,
-                        clientRect,
-                        scaleX,
-                        scaleY
-                    );
-                    currentAnnotation = null;
-                } else {
-                    screenshotData.annotations.push(currentAnnotation);
-                    saveAnnotationState();
-                    currentAnnotation = null;
-                }
-            }
-            isDrawing = false;
-        });
-
-        function redrawCanvas() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(screenshotData.canvas, 0, 0);
-            redrawAnnotations(ctx);
-        }
-    }
-
-    function redrawAnnotations(ctx) {
-        screenshotData.annotations.forEach(annotation => {
-            drawAnnotation(ctx, annotation);
-        });
-    }
-
-    function drawAnnotation(ctx, annotation) {
-        ctx.save();
-
-        if (annotation.type === 'arrow') {
-            drawArrow(ctx, annotation.startX, annotation.startY, annotation.endX, annotation.endY, annotation.color, annotation.arrowSize);
-        } else if (annotation.type === 'text-box-drawing') {
-            // Show rectangle preview while drawing text box bounds
-            ctx.strokeStyle = annotation.color;
-            ctx.lineWidth = 2;
-            ctx.setLineDash([5, 5]); // Dashed line
-            ctx.strokeRect(
-                Math.min(annotation.startX, annotation.endX),
-                Math.min(annotation.startY, annotation.endY),
-                Math.abs(annotation.endX - annotation.startX),
-                Math.abs(annotation.endY - annotation.startY)
-            );
-            ctx.setLineDash([]); // Reset dash
-        } else if (annotation.type === 'text') {
-            // Enable high-quality text rendering
-            ctx.imageSmoothingEnabled = true;
-            ctx.imageSmoothingQuality = 'high';
-
-            // Use system font stack for better quality
-            ctx.font = `600 ${annotation.fontSize}px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif`;
-            ctx.textBaseline = 'top';
-
-            const padding = 8;
-            const lineHeight = annotation.fontSize * 1.3;
-            const maxWidth = annotation.width - (padding * 2);
-
-            // Split by newlines first (from Enter key), then wrap each paragraph
-            const paragraphs = annotation.text.split('\n');
-            const lines = [];
-
-            paragraphs.forEach(paragraph => {
-                if (!paragraph.trim()) {
-                    lines.push(''); // Preserve empty lines
-                    return;
-                }
-
-                const words = paragraph.split(/\s+/);
-                let currentLine = '';
-
-                for (const word of words) {
-                    const testLine = currentLine ? currentLine + ' ' + word : word;
-                    const metrics = ctx.measureText(testLine);
-
-                    if (metrics.width > maxWidth && currentLine) {
-                        lines.push(currentLine);
-                        currentLine = word;
-                    } else {
-                        currentLine = testLine;
-                    }
-                }
-                if (currentLine) {
-                    lines.push(currentLine);
-                }
-            });
-
-            // Draw text lines without background or border
-            ctx.fillStyle = annotation.color;
-            lines.forEach((line, index) => {
-                const y = annotation.y + padding + (index * lineHeight);
-                ctx.fillText(line, annotation.x + padding, y);
-            });
-        } else if (annotation.type === 'highlight') {
-            ctx.fillStyle = annotation.color;
-            ctx.fillRect(
-                Math.min(annotation.startX, annotation.endX),
-                Math.min(annotation.startY, annotation.endY),
-                Math.abs(annotation.endX - annotation.startX),
-                Math.abs(annotation.endY - annotation.startY)
-            );
-        } else if (annotation.type === 'rectangle') {
-            ctx.strokeStyle = annotation.color;
-            // Use same size config as arrows
-            const sizeConfig = {
-                xs: 1, small: 2, medium: 3, large: 4, xl: 6
-            };
-            ctx.lineWidth = sizeConfig[annotation.arrowSize] || sizeConfig.large;
-            ctx.strokeRect(
-                Math.min(annotation.startX, annotation.endX),
-                Math.min(annotation.startY, annotation.endY),
-                Math.abs(annotation.endX - annotation.startX),
-                Math.abs(annotation.endY - annotation.startY)
-            );
-        } else if (annotation.type === 'circle') {
-            const centerX = (annotation.startX + annotation.endX) / 2;
-            const centerY = (annotation.startY + annotation.endY) / 2;
-            const radius = Math.sqrt(
-                Math.pow(annotation.endX - annotation.startX, 2) +
-                Math.pow(annotation.endY - annotation.startY, 2)
-            ) / 2;
-
-            ctx.strokeStyle = annotation.color;
-            // Use same size config as arrows
-            const sizeConfig = {
-                xs: 1, small: 2, medium: 3, large: 4, xl: 6
-            };
-            ctx.lineWidth = sizeConfig[annotation.arrowSize] || sizeConfig.large;
-            ctx.beginPath();
-            ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
-            ctx.stroke();
-        }
-
-        ctx.restore();
-    }
-
-    function drawArrow(ctx, fromX, fromY, toX, toY, color, size = 'large') {
-        // Define size configurations with 5 options
-        const sizeConfig = {
-            xs: { headlen: 8, lineWidth: 1 },
-            small: { headlen: 12, lineWidth: 2 },
-            medium: { headlen: 18, lineWidth: 4 },
-            large: { headlen: 25, lineWidth: 6 },
-            xl: { headlen: 35, lineWidth: 8 }
-        };
-
-        const config = sizeConfig[size] || sizeConfig.large;
-        const headlen = config.headlen;
-        const angle = Math.atan2(toY - fromY, toX - fromX);
-
-        ctx.strokeStyle = color;
-        ctx.lineWidth = config.lineWidth;
-        ctx.lineCap = 'round';
-
-        // Draw line
-        ctx.beginPath();
-        ctx.moveTo(fromX, fromY);
-        ctx.lineTo(toX, toY);
-        ctx.stroke();
-
-        // Draw arrowhead
-        ctx.beginPath();
-        ctx.moveTo(toX, toY);
-        ctx.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
-        ctx.moveTo(toX, toY);
-        ctx.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
-        ctx.stroke();
-    }
-
-    function createTextBoxInBounds(startX, startY, endX, endY, color, clientRect, scaleX, scaleY) {
-        // Get current settings
-        const textSizePicker = document.getElementById('notedis-text-size');
-        const fontSize = textSizePicker ? parseInt(textSizePicker.value) : 24;
-
-        // Normalize coordinates
-        const x = Math.min(startX, endX);
-        const y = Math.min(startY, endY);
-        const width = Math.abs(endX - startX);
-        const height = Math.abs(endY - startY);
-
-        // Don't create text box if bounds are too small
-        if (width < 30 || height < 20) {
-            return;
-        }
-
-        // Remove any existing text input and checkmark
-        const existingInput = document.getElementById('notedis-text-input');
-        if (existingInput) {
-            existingInput.remove();
-        }
-        const existingCheckmark = document.getElementById('notedis-text-checkmark');
-        if (existingCheckmark) {
-            existingCheckmark.remove();
-        }
-
-        // Convert canvas coordinates to screen coordinates
-        const screenX = (x / scaleX) + clientRect.left;
-        const screenY = (y / scaleY) + clientRect.top;
-        const screenWidth = width / scaleX;
-        const screenHeight = height / scaleY;
-
-        // Create text input element
-        const textInput = document.createElement('div');
-        textInput.id = 'notedis-text-input';
-        textInput.contentEditable = true;
-        textInput.style.cssText = `
+        `,document.body.appendChild(e),se();let a=B(),o=e.querySelector(`#notedis-arrow-size`),c=e.querySelector(`#notedis-text-size`);o&&a.arrow&&(o.value=a.arrow),c&&a.text&&(c.value=a.text),o&&o.addEventListener(`change`,()=>{V(`arrow`,o.value)}),c&&c.addEventListener(`change`,()=>{V(`text`,c.value)}),e.querySelectorAll(`.notedis-tool-btn`).forEach(t=>{t.addEventListener(`click`,t=>{let n=t.currentTarget;e.querySelectorAll(`.notedis-tool-btn`).forEach(e=>{e.style.background=`rgba(255, 255, 255, 0.1)`,e.classList.remove(`active`)}),n.style.background=`#007cba`,n.classList.add(`active`);let r=n.dataset.tool,i=e.querySelector(`#notedis-arrow-controls`),a=e.querySelector(`#notedis-text-controls`);r===`arrow`||r===`rectangle`||r===`circle`?(i.style.display=`flex`,a.style.display=`none`):r===`text`?(i.style.display=`none`,a.style.display=`flex`):(i.style.display=`none`,a.style.display=`none`)}),t.addEventListener(`mouseenter`,e=>{e.target.classList.contains(`active`)||(e.target.style.background=`rgba(255, 255, 255, 0.2)`,e.target.style.transform=`scale(1.05)`)}),t.addEventListener(`mouseleave`,e=>{e.target.classList.contains(`active`)||(e.target.style.background=`rgba(255, 255, 255, 0.1)`,e.target.style.transform=`scale(1)`)})});let l=e.querySelector(`#notedis-undo-annotation`),u=e.querySelector(`#notedis-clear-annotations`),d=e.querySelector(`#notedis-close-annotation`);l.addEventListener(`click`,K),u.addEventListener(`click`,ue),d.addEventListener(`click`,q),[l,u,d].forEach(e=>{e.addEventListener(`mouseenter`,e=>{e.target.style.transform=`scale(1.1)`,e.target.style.filter=`brightness(1.1)`}),e.addEventListener(`mouseleave`,e=>{e.target.style.transform=`scale(1)`,e.target.style.filter=`brightness(1)`})});let f=t=>{if(t.ctrlKey||t.metaKey)switch(t.key.toLowerCase()){case`z`:t.preventDefault(),K();break;case`enter`:t.preventDefault(),q()}else switch(t.key){case`1`:e.querySelector(`#notedis-tool-arrow`).click();break;case`2`:e.querySelector(`#notedis-tool-text`).click();break;case`3`:e.querySelector(`#notedis-tool-highlight`).click();break;case`4`:e.querySelector(`#notedis-tool-rectangle`).click();break;case`5`:e.querySelector(`#notedis-tool-circle`).click();break;case`Escape`:q()}};document.addEventListener(`keydown`,f);let p=q;window.closeAnnotationEditor=function(){document.removeEventListener(`keydown`,f),p()}}function se(){let e=document.getElementById(`notedis-annotation-canvas`),t=e.getContext(`2d`);t.drawImage(b.canvas,0,0),U(t);let n=!1,r=0,i=0,a=null,o=e.getBoundingClientRect(),s=e.width/o.width,c=e.height/o.height;e.addEventListener(`mousedown`,t=>{n=!0;let o=e.getBoundingClientRect();r=(t.clientX-o.left)*s,i=(t.clientY-o.top)*c;let l=document.querySelector(`.notedis-tool-btn.active`);if(!l)return;let u=l.dataset.tool;if(u===`text`){let e=document.getElementById(`notedis-color-picker`),t=e?e.value:`#dc2626`;a={type:`text-box-drawing`,startX:r,startY:i,endX:r,endY:i,color:t}}else{let e=document.getElementById(`notedis-color-picker`),t=document.getElementById(`notedis-arrow-size`),n=e?e.value:`#dc2626`;if(u===`highlight`){let e=n.replace(`#`,``);n=`rgba(${parseInt(e.substr(0,2),16)}, ${parseInt(e.substr(2,2),16)}, ${parseInt(e.substr(4,2),16)}, 0.3)`}a={type:u,startX:r,startY:i,endX:r,endY:i,color:n,arrowSize:t?t.value:`medium`}}}),e.addEventListener(`mousemove`,r=>{if(!n||!a)return;let i=e.getBoundingClientRect();a.endX=(r.clientX-i.left)*s,a.endY=(r.clientY-i.top)*c,l(),W(t,a)}),e.addEventListener(`mouseup`,t=>{if(n&&a){if(a.type===`text-box-drawing`){let t=e.getBoundingClientRect();le(a.startX,a.startY,a.endX,a.endY,a.color,t,s,c),a=null}else b.annotations.push(a),G(),a=null}n=!1});function l(){t.clearRect(0,0,e.width,e.height),t.drawImage(b.canvas,0,0),U(t)}}function U(e){b.annotations.forEach(t=>{W(e,t)})}function W(e,t){if(e.save(),t.type===`arrow`)ce(e,t.startX,t.startY,t.endX,t.endY,t.color,t.arrowSize);else if(t.type===`text-box-drawing`)e.strokeStyle=t.color,e.lineWidth=2,e.setLineDash([5,5]),e.strokeRect(Math.min(t.startX,t.endX),Math.min(t.startY,t.endY),Math.abs(t.endX-t.startX),Math.abs(t.endY-t.startY)),e.setLineDash([]);else if(t.type===`text`){e.imageSmoothingEnabled=!0,e.imageSmoothingQuality=`high`,e.font=`600 ${t.fontSize}px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif`,e.textBaseline=`top`;let n=t.fontSize*1.3,r=t.width-16,i=t.text.split(`
+`),a=[];i.forEach(t=>{if(!t.trim()){a.push(``);return}let n=t.split(/\s+/),i=``;for(let t of n){let n=i?i+` `+t:t;e.measureText(n).width>r&&i?(a.push(i),i=t):i=n}i&&a.push(i)}),e.fillStyle=t.color,a.forEach((r,i)=>{let a=t.y+8+i*n;e.fillText(r,t.x+8,a)})}else if(t.type===`highlight`)e.fillStyle=t.color,e.fillRect(Math.min(t.startX,t.endX),Math.min(t.startY,t.endY),Math.abs(t.endX-t.startX),Math.abs(t.endY-t.startY));else if(t.type===`rectangle`){e.strokeStyle=t.color;let n={xs:1,small:2,medium:3,large:4,xl:6};e.lineWidth=n[t.arrowSize]||n.large,e.strokeRect(Math.min(t.startX,t.endX),Math.min(t.startY,t.endY),Math.abs(t.endX-t.startX),Math.abs(t.endY-t.startY))}else if(t.type===`circle`){let n=(t.startX+t.endX)/2,r=(t.startY+t.endY)/2,i=Math.sqrt((t.endX-t.startX)**2+(t.endY-t.startY)**2)/2;e.strokeStyle=t.color;let a={xs:1,small:2,medium:3,large:4,xl:6};e.lineWidth=a[t.arrowSize]||a.large,e.beginPath(),e.arc(n,r,i,0,2*Math.PI),e.stroke()}e.restore()}function ce(e,t,n,r,i,a,o=`large`){let s={xs:{headlen:8,lineWidth:1},small:{headlen:12,lineWidth:2},medium:{headlen:18,lineWidth:4},large:{headlen:25,lineWidth:6},xl:{headlen:35,lineWidth:8}},c=s[o]||s.large,l=c.headlen,u=Math.atan2(i-n,r-t);e.strokeStyle=a,e.lineWidth=c.lineWidth,e.lineCap=`round`,e.beginPath(),e.moveTo(t,n),e.lineTo(r,i),e.stroke(),e.beginPath(),e.moveTo(r,i),e.lineTo(r-l*Math.cos(u-Math.PI/6),i-l*Math.sin(u-Math.PI/6)),e.moveTo(r,i),e.lineTo(r-l*Math.cos(u+Math.PI/6),i-l*Math.sin(u+Math.PI/6)),e.stroke()}function le(e,t,n,r,i,a,s,c){let l=document.getElementById(`notedis-text-size`),u=l?parseInt(l.value):24,d=Math.min(e,n),f=Math.min(t,r),p=Math.abs(n-e),m=Math.abs(r-t);if(p<30||m<20)return;let h=document.getElementById(`notedis-text-input`);h&&h.remove();let g=document.getElementById(`notedis-text-checkmark`);g&&g.remove();let _=d/s+a.left,v=f/c+a.top,y=p/s,x=m/c,S=document.createElement(`div`);S.id=`notedis-text-input`,S.contentEditable=!0,S.style.cssText=`
             position: fixed;
-            left: ${screenX}px;
-            top: ${screenY}px;
-            width: ${screenWidth}px;
-            min-height: ${screenHeight}px;
+            left: ${_}px;
+            top: ${v}px;
+            width: ${y}px;
+            min-height: ${x}px;
             max-height: none;
             padding: 8px;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
-            font-size: ${fontSize / scaleX}px;
+            font-size: ${u/s}px;
             font-weight: 600;
             line-height: 1.3;
-            color: ${color};
+            color: ${i};
             background: transparent;
-            border: 2px dashed ${color};
+            border: 2px dashed ${i};
             border-radius: 4px;
             outline: none;
             z-index: 2147483648;
@@ -2592,21 +974,14 @@
             -moz-osx-font-smoothing: grayscale;
             text-rendering: optimizeLegibility;
             box-sizing: border-box;
-        `;
-        textInput.setAttribute('placeholder', t('textPlaceholder'));
-
-        // Create checkmark button to finalize
-        const checkmarkButton = document.createElement('button');
-        checkmarkButton.id = 'notedis-text-checkmark';
-        checkmarkButton.innerHTML = `
+        `,S.setAttribute(`placeholder`,o(`textPlaceholder`));let C=document.createElement(`button`);C.id=`notedis-text-checkmark`,C.innerHTML=`
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
-        `;
-        checkmarkButton.style.cssText = `
+        `,C.style.cssText=`
             position: fixed;
-            left: ${screenX + screenWidth - 18}px;
-            top: ${screenY - 18}px;
+            left: ${_+y-18}px;
+            top: ${v-18}px;
             width: 36px;
             height: 36px;
             padding: 0;
@@ -2620,531 +995,6 @@
             align-items: center;
             justify-content: center;
             transition: transform 0.1s ease;
-        `;
-        checkmarkButton.title = t('finalizeText');
-
-        // Hover effect
-        checkmarkButton.addEventListener('mouseenter', () => {
-            checkmarkButton.style.transform = 'scale(1.1)';
-        });
-        checkmarkButton.addEventListener('mouseleave', () => {
-            checkmarkButton.style.transform = 'scale(1)';
-        });
-
-        document.body.appendChild(textInput);
-        document.body.appendChild(checkmarkButton);
-
-        // Flag to prevent premature blur
-        let isReady = false;
-
-        // Wait a moment before enabling blur handler
-        setTimeout(() => {
-            isReady = true;
-            textInput.focus();
-        }, 100);
-
-        // Function to finalize text input
-        const finalizeText = () => {
-            if (!isReady) return; // Don't finalize if not ready yet
-
-            const text = textInput.innerText.trim();
-            if (text) {
-                // Calculate the actual height needed for the wrapped text
-                const padding = 8;
-                const lineHeight = fontSize * 1.3;
-
-                // Create temporary canvas to measure text
-                const tempCanvas = document.createElement('canvas');
-                const tempCtx = tempCanvas.getContext('2d');
-                tempCtx.font = `600 ${fontSize}px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif`;
-
-                const maxWidth = width - (padding * 2);
-                const paragraphs = text.split('\n');
-                let lineCount = 0;
-
-                paragraphs.forEach(paragraph => {
-                    if (!paragraph.trim()) {
-                        lineCount++;
-                        return;
-                    }
-
-                    const words = paragraph.split(/\s+/);
-                    let currentLine = '';
-
-                    for (const word of words) {
-                        const testLine = currentLine ? currentLine + ' ' + word : word;
-                        const metrics = tempCtx.measureText(testLine);
-
-                        if (metrics.width > maxWidth && currentLine) {
-                            lineCount++;
-                            currentLine = word;
-                        } else {
-                            currentLine = testLine;
-                        }
-                    }
-                    if (currentLine) {
-                        lineCount++;
-                    }
-                });
-
-                // Calculate actual height needed
-                const actualHeight = Math.max(height, (lineCount * lineHeight) + (padding * 2));
-
-                const annotation = {
-                    type: 'text',
-                    x: x,
-                    y: y,
-                    width: width,
-                    height: actualHeight,
-                    text: text,
-                    color: color,
-                    fontSize: fontSize
-                };
-                screenshotData.annotations.push(annotation);
-                saveAnnotationState();
-
-                // Redraw canvas with new annotation
-                const canvas = document.getElementById('notedis-annotation-canvas');
-                if (canvas) {
-                    const ctx = canvas.getContext('2d');
-                    ctx.clearRect(0, 0, canvas.width, canvas.height);
-                    ctx.drawImage(screenshotData.canvas, 0, 0);
-                    redrawAnnotations(ctx);
-                }
-            }
-            textInput.remove();
-            checkmarkButton.remove();
-        };
-
-        // Checkmark button click handler
-        checkmarkButton.addEventListener('click', (e) => {
-            e.stopPropagation();
-            isReady = true;
-            finalizeText();
-        });
-
-        // Handle Enter key to finish (Ctrl+Enter or Cmd+Enter)
-        textInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-                e.preventDefault();
-                isReady = true;
-                finalizeText();
-            } else if (e.key === 'Escape') {
-                textInput.remove();
-                checkmarkButton.remove();
-            }
-        });
-
-        // Finalize on blur (clicking outside)
-        textInput.addEventListener('blur', () => {
-            if (isReady) {
-                setTimeout(finalizeText, 100);
-            }
-        });
-    }
-
-    function clearAnnotations() {
-        if (confirm(t('clearConfirm'))) {
-            screenshotData.annotations = [];
-            annotationHistory = []; // Clear history when clearing all annotations
-            const canvas = document.getElementById('notedis-annotation-canvas');
-            const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(screenshotData.canvas, 0, 0);
-        }
-    }
-
-    function saveAnnotationState() {
-        // Save current state to history (keep last 20 states to prevent memory issues)
-        annotationHistory.push([...screenshotData.annotations]);
-        if (annotationHistory.length > 20) {
-            annotationHistory.shift();
-        }
-    }
-
-    function undoLastAnnotation() {
-        if (screenshotData.annotations.length > 0) {
-            // Remove the last annotation
-            screenshotData.annotations.pop();
-
-            // Redraw canvas
-            const canvas = document.getElementById('notedis-annotation-canvas');
-            const ctx = canvas.getContext('2d');
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(screenshotData.canvas, 0, 0);
-            redrawAnnotations(ctx);
-        }
-    }
-
-    function closeAnnotationEditor() {
-        const annotationEditor = document.getElementById('notedis-annotation-editor');
-        const canvas = document.getElementById('notedis-annotation-canvas');
-
-        // Always create the final annotated screenshot before closing
-        if (canvas && screenshotData) {
-            // Create a final canvas with annotations
-            const ctx = canvas.getContext('2d');
-
-            // Clear and redraw everything to ensure we capture the final state
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(screenshotData.canvas, 0, 0);
-            redrawAnnotations(ctx);
-
-            // Capture the final annotated image
-            screenshotData.annotatedDataUrl = canvas.toDataURL('image/png');
-
-            // Update thumbnail to show the annotated version
-            const thumbnail = overlay.querySelector('#notedis-screenshot-thumbnail');
-            if (thumbnail) {
-                thumbnail.style.backgroundImage = `url(${screenshotData.annotatedDataUrl})`;
-            }
-        }
-
-        if (annotationEditor) {
-            document.body.removeChild(annotationEditor);
-        }
-    }
-
-    async function handleSubmit(e) {
-        e.preventDefault();
-
-        const form = e.target;
-        const formData = new FormData(form);
-        const loadingEl = overlay.querySelector('#notedis-loading');
-        const successEl = overlay.querySelector('#notedis-success');
-        const errorEl = overlay.querySelector('#notedis-error');
-
-        // Hide previous messages
-        form.style.display = 'none';
-        loadingEl.style.display = 'block';
-        successEl.style.display = 'none';
-        errorEl.style.display = 'none';
-
-        try {
-            // Include screenshot data if available
-            let screenshotBase64 = null;
-            if (screenshotData) {
-                try {
-                    // If no annotations were made, use original screenshot
-                    let dataUrl = screenshotData.originalDataUrl;
-
-                    // If there are annotations, ensure we have the annotated version
-                    if (screenshotData.annotations && screenshotData.annotations.length > 0) {
-                        // If annotatedDataUrl exists, use it
-                        if (screenshotData.annotatedDataUrl) {
-                            dataUrl = screenshotData.annotatedDataUrl;
-                        } else {
-                            // Create annotated version on-the-fly if needed
-                            const tempCanvas = document.createElement('canvas');
-                            tempCanvas.width = screenshotData.width;
-                            tempCanvas.height = screenshotData.height;
-                            const tempCtx = tempCanvas.getContext('2d');
-
-                            // Draw original screenshot
-                            tempCtx.drawImage(screenshotData.canvas, 0, 0);
-
-                            // Draw annotations
-                            screenshotData.annotations.forEach(annotation => {
-                                drawAnnotation(tempCtx, annotation);
-                            });
-
-                            dataUrl = tempCanvas.toDataURL('image/png');
-                        }
-                    }
-
-                    screenshotBase64 = dataUrl.split(',')[1]; // Remove data:image/png;base64, prefix
-                } catch (err) {
-                    debugLog('Screenshot processing failed:', err);
-                }
-            }
-
-            // Convert uploaded file to base64 if present
-            let uploadedFileBase64 = null;
-            let uploadedFileName = null;
-            let uploadedFileType = null;
-
-            if (uploadedFile) {
-                try {
-                    const fileReader = new FileReader();
-                    const filePromise = new Promise((resolve, reject) => {
-                        fileReader.onload = (e) => resolve(e.target.result);
-                        fileReader.onerror = reject;
-                        fileReader.readAsDataURL(uploadedFile);
-                    });
-
-                    const fileDataUrl = await filePromise;
-                    uploadedFileBase64 = fileDataUrl.split(',')[1]; // Remove data URL prefix
-                    uploadedFileName = uploadedFile.name;
-                    uploadedFileType = uploadedFile.type;
-                } catch (err) {
-                    debugLog('File upload processing failed:', err);
-                }
-            }
-
-            // Prepare data with page context
-            const data = {
-                site_key: config.siteKey,
-                title: (formData.get('title') || '').trim() || null,
-                category: formData.get('category') || 'bug',
-                priority: formData.get('priority') || 'low',
-                message: formData.get('message'),
-                email: formData.get('email') || null,
-                url: pageContext ? pageContext.url : window.location.href,
-                page_title: pageContext ? pageContext.title : document.title,
-                viewport_width: pageContext ? pageContext.viewport.width : window.innerWidth,
-                viewport_height: pageContext ? pageContext.viewport.height : window.innerHeight,
-                user_agent: pageContext ? pageContext.userAgent : navigator.userAgent,
-                browser_info: pageContext ? pageContext.browserInfo : null,
-                timestamp: pageContext ? pageContext.timestamp : new Date().toISOString(),
-                screenshot_requested: !!screenshotData,
-                capture_method: screenshotData ? captureMethod : (uploadedFile ? 'upload' : null),
-                screenshot_base64: screenshotBase64,
-                uploaded_file_base64: uploadedFileBase64,
-                uploaded_file_name: uploadedFileName,
-                uploaded_file_type: uploadedFileType
-            };
-
-            // Submit feedback
-            const response = await fetch(`${config.apiUrl}/api/feedback`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                },
-                body: JSON.stringify(data)
-            });
-
-            if (response.ok) {
-                loadingEl.style.display = 'none';
-                successEl.style.display = 'block';
-
-                if (data.email) {
-                    rememberEmail(data.email);
-                }
-
-                // Show success toast
-                showToast(t('thanks'), 'success');
-
-                // Auto-close after success
-                setTimeout(() => {
-                    closeFeedbackModal();
-                }, 2000);
-            } else {
-                // Parse error response
-                let errorData;
-                try {
-                    errorData = await response.json();
-                    debugLog('Error response data:', errorData);
-                } catch (parseError) {
-                    console.error('Failed to parse error response:', parseError);
-                    throw new Error(t('submitFailed'));
-                }
-
-                // Handle structured error responses
-                if (errorData.error_type === 'trial_expired' || errorData.error_type === 'limit_exceeded') {
-                    debugLog('Showing expired trial error UI');
-                    loadingEl.style.display = 'none';
-
-                    // Create special expired trial error message
-                    showExpiredTrialError(errorData);
-                    return;
-                }
-
-                throw new Error(errorData.message || t('submitFailed'));
-            }
-
-        } catch (error) {
-            console.error('Feedback submission error:', error);
-            loadingEl.style.display = 'none';
-            errorEl.style.display = 'block';
-
-            // Show error toast
-            const errorMessage = error.message || t('submitFailedConnection');
-            showToast(errorMessage, 'error');
-
-            // Show form again after error
-            setTimeout(() => {
-                form.style.display = 'block';
-                errorEl.style.display = 'none';
-            }, 3000);
-        }
-    }
-
-    // Which optional fields this site shows under "Add details". The site's own
-    // settings arrive with the status check and replace these defaults.
-    let siteFields = { title: true, category: true, priority: true };
-
-    // How "Capture this page" works on this site: 'screen' asks the browser to
-    // share the screen, 'page' draws the page without a prompt (and on phones).
-    let siteCapture = 'screen';
-
-    // The launcher button's picture. Sites that have not chosen keep the pencil.
-    let siteIcon = 'pencil';
-
-    // Pinned comments are a beta feature each site opts into from its settings.
-    let sitePins = false;
-
-    // Sites on the free plan show a small link back to Notedis. The server
-    // decides; anything other than a clear yes leaves the widget unbranded.
-    let siteBranding = false;
-
-    // The "Powered by Notedis" link, or null on sites that do not show it.
-    // The wording is fixed so a site's own labels cannot remove it.
-    function brandingLink() {
-        if (!siteBranding) {
-            return null;
-        }
-
-        const link = document.createElement('a');
-        link.href = 'https://notedis.com/?utm_source=widget&utm_medium=referral';
-        link.target = '_blank';
-        link.rel = 'noopener';
-        link.setAttribute('data-notedis-branding', '');
-        link.textContent = 'Powered by Notedis';
-        link.style.cssText = `display:block;margin-top:12px;text-align:center;color:#6b7280;
-            text-decoration:none;font:400 12px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;`;
-
-        return link;
-    }
-
-    const rememberedEmailKey = 'notedis_email';
-
-    function getRememberedEmail() {
-        try {
-            return window.localStorage.getItem(rememberedEmailKey) || '';
-        } catch (error) {
-            return '';
-        }
-    }
-
-    function rememberEmail(email) {
-        try {
-            window.localStorage.setItem(rememberedEmailKey, email);
-        } catch (error) {
-            // Storage can be blocked (private windows, strict settings). The
-            // visitor is simply asked for their email again next time.
-        }
-    }
-
-    // A returning visitor is not asked for their email again: the field is filled
-    // in and replaced by a short line they can change.
-    function applyRememberedEmail(overlay) {
-        const email = getRememberedEmail();
-        const field = overlay.querySelector('#notedis-email-field');
-        const remembered = overlay.querySelector('#notedis-email-remembered');
-
-        if (!email || !field || !remembered) {
-            return;
-        }
-
-        field.querySelector('input[name="email"]').value = email;
-        field.style.display = 'none';
-        remembered.style.display = 'block';
-        overlay.querySelector('#notedis-email-remembered-address').textContent = email;
-
-        overlay.querySelector('#notedis-change-email').addEventListener('click', () => {
-            remembered.style.display = 'none';
-            field.style.display = 'block';
-            field.querySelector('input[name="email"]').focus();
-        });
-    }
-
-    // A field that fails validation inside the closed "Add details" section cannot
-    // be focused by the browser, so open the section before the message shows.
-    function revealInvalidDetails(overlay) {
-        const details = overlay.querySelector('#notedis-more-details');
-
-        if (!details) {
-            return;
-        }
-
-        details.addEventListener('invalid', () => {
-            details.open = true;
-        }, true);
-    }
-
-    // Check if site is active before initializing
-    async function checkSiteStatus() {
-        try {
-            const response = await fetch(`${config.apiUrl}/api/site/status?site_key=${config.siteKey}`, {
-                method: 'GET',
-                headers: {
-                    'Accept': 'application/json',
-                },
-            });
-
-            if (response.ok) {
-                const data = await response.json();
-
-                if (data.fields) {
-                    siteFields = { ...siteFields, ...data.fields };
-                }
-
-                if (data.capture === 'page') {
-                    siteCapture = 'page';
-                }
-
-                if (Object.prototype.hasOwnProperty.call(launcherIcons, data.icon)) {
-                    siteIcon = data.icon;
-                }
-
-                sitePins = data.pins === true;
-                siteBranding = data.branding === true;
-
-                if (data.labels && typeof data.labels === 'object') {
-                    siteLabels = data.labels;
-                }
-
-                language = await loadLanguage(chooseLanguage(
-                    data.language,
-                    data.fallback_language,
-                    Array.isArray(data.languages) ? data.languages : []
-                ));
-
-                return data.active === true;
-            }
-
-            // If request fails, don't show widget
-            return false;
-        } catch (error) {
-            console.error('Notedis: Failed to check site status:', error);
-            // On error, don't show widget to be safe
-            return false;
-        }
-    }
-
-    // Initialize widget when DOM is ready
-    async function init() {
-        // Check if site is active before creating widget
-        const isActive = await checkSiteStatus();
-
-        if (!isActive) {
-            debugLog('Widget disabled - site is inactive');
-            return;
-        }
-
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', () => {
-                createWidget();
-                showLinkedPin();
-            });
-        } else {
-            createWidget();
-            showLinkedPin();
-        }
-        // The link may be opened in a tab that already has the page loaded.
-        window.addEventListener('hashchange', showLinkedPin);
-    }
-
-    // Mark as loaded
-    window.notedisWidget = {
-        version: '1.0.0',
-        config: config,
-        open: openFeedbackModal,
-        close: closeFeedbackModal,
-        pin: openPinMode
-    };
-
-    // Start initialization
-    init();
-})();
+        `,C.title=o(`finalizeText`),C.addEventListener(`mouseenter`,()=>{C.style.transform=`scale(1.1)`}),C.addEventListener(`mouseleave`,()=>{C.style.transform=`scale(1)`}),document.body.appendChild(S),document.body.appendChild(C);let w=!1;setTimeout(()=>{w=!0,S.focus()},100);let T=()=>{if(!w)return;let e=S.innerText.trim();if(e){let t=u*1.3,n=document.createElement(`canvas`).getContext(`2d`);n.font=`600 ${u}px -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif`;let r=p-16,a=e.split(`
+`),o=0;a.forEach(e=>{if(!e.trim()){o++;return}let t=e.split(/\s+/),i=``;for(let e of t){let t=i?i+` `+e:e;n.measureText(t).width>r&&i?(o++,i=e):i=t}i&&o++});let s=Math.max(m,o*t+16),c={type:`text`,x:d,y:f,width:p,height:s,text:e,color:i,fontSize:u};b.annotations.push(c),G();let l=document.getElementById(`notedis-annotation-canvas`);if(l){let e=l.getContext(`2d`);e.clearRect(0,0,l.width,l.height),e.drawImage(b.canvas,0,0),U(e)}}S.remove(),C.remove()};C.addEventListener(`click`,e=>{e.stopPropagation(),w=!0,T()}),S.addEventListener(`keydown`,e=>{e.key===`Enter`&&(e.ctrlKey||e.metaKey)?(e.preventDefault(),w=!0,T()):e.key===`Escape`&&(S.remove(),C.remove())}),S.addEventListener(`blur`,()=>{w&&setTimeout(T,100)})}function ue(){if(confirm(o(`clearConfirm`))){b.annotations=[],S=[];let e=document.getElementById(`notedis-annotation-canvas`),t=e.getContext(`2d`);t.clearRect(0,0,e.width,e.height),t.drawImage(b.canvas,0,0)}}function G(){S.push([...b.annotations]),S.length>20&&S.shift()}function K(){if(b.annotations.length>0){b.annotations.pop();let e=document.getElementById(`notedis-annotation-canvas`),t=e.getContext(`2d`);t.clearRect(0,0,e.width,e.height),t.drawImage(b.canvas,0,0),U(t)}}function q(){let e=document.getElementById(`notedis-annotation-editor`),t=document.getElementById(`notedis-annotation-canvas`);if(t&&b){let e=t.getContext(`2d`);e.clearRect(0,0,t.width,t.height),e.drawImage(b.canvas,0,0),U(e),b.annotatedDataUrl=t.toDataURL(`image/png`);let n=y.querySelector(`#notedis-screenshot-thumbnail`);n&&(n.style.backgroundImage=`url(${b.annotatedDataUrl})`)}e&&document.body.removeChild(e)}async function de(e){e.preventDefault();let n=e.target,r=new FormData(n),i=y.querySelector(`#notedis-loading`),a=y.querySelector(`#notedis-success`),s=y.querySelector(`#notedis-error`);n.style.display=`none`,i.style.display=`block`,a.style.display=`none`,s.style.display=`none`;try{let e=null;if(b)try{let t=b.originalDataUrl;if(b.annotations&&b.annotations.length>0){if(b.annotatedDataUrl)t=b.annotatedDataUrl;else{let e=document.createElement(`canvas`);e.width=b.width,e.height=b.height;let n=e.getContext(`2d`);n.drawImage(b.canvas,0,0),b.annotations.forEach(e=>{W(n,e)}),t=e.toDataURL(`image/png`)}}e=t.split(`,`)[1]}catch(e){p(`Screenshot processing failed:`,e)}let n=null,s=null,c=null;if(C)try{let e=new FileReader;n=(await new Promise((t,n)=>{e.onload=e=>t(e.target.result),e.onerror=n,e.readAsDataURL(C)})).split(`,`)[1],s=C.name,c=C.type}catch(e){p(`File upload processing failed:`,e)}let l={site_key:t.siteKey,title:(r.get(`title`)||``).trim()||null,category:r.get(`category`)||`bug`,priority:r.get(`priority`)||`low`,message:r.get(`message`),email:r.get(`email`)||null,url:w?w.url:window.location.href,page_title:w?w.title:document.title,viewport_width:w?w.viewport.width:window.innerWidth,viewport_height:w?w.viewport.height:window.innerHeight,user_agent:w?w.userAgent:navigator.userAgent,browser_info:w?w.browserInfo:null,timestamp:w?w.timestamp:new Date().toISOString(),screenshot_requested:!!b,capture_method:b?x:C?`upload`:null,screenshot_base64:e,uploaded_file_base64:n,uploaded_file_name:s,uploaded_file_type:c},u=await fetch(`${t.apiUrl}/api/feedback`,{method:`POST`,headers:{"Content-Type":`application/json`,Accept:`application/json`},body:JSON.stringify(l)});if(u.ok)i.style.display=`none`,a.style.display=`block`,l.email&&me(l.email),T(o(`thanks`),`success`),setTimeout(()=>{L()},2e3);else{let e;try{e=await u.json(),p(`Error response data:`,e)}catch(e){throw console.error(`Failed to parse error response:`,e),Error(o(`submitFailed`))}if(e.error_type===`trial_expired`||e.error_type===`limit_exceeded`){p(`Showing expired trial error UI`),i.style.display=`none`,E(e);return}throw Error(e.message||o(`submitFailed`))}}catch(e){console.error(`Feedback submission error:`,e),i.style.display=`none`,s.style.display=`block`,T(e.message||o(`submitFailedConnection`),`error`),setTimeout(()=>{n.style.display=`block`,s.style.display=`none`},3e3)}}let J={title:!0,category:!0,priority:!0},Y=`screen`,X=`pencil`,Z=!1,Q=!1;function fe(){if(!Q)return null;let e=document.createElement(`a`);return e.href=`https://notedis.com/?utm_source=widget&utm_medium=referral`,e.target=`_blank`,e.rel=`noopener`,e.setAttribute(`data-notedis-branding`,``),e.textContent=`Powered by Notedis`,e.style.cssText=`display:block;margin-top:12px;text-align:center;color:#6b7280;
+            text-decoration:none;font:400 12px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;`,e}let pe=`notedis_email`;function $(){try{return window.localStorage.getItem(pe)||``}catch{return``}}function me(e){try{window.localStorage.setItem(pe,e)}catch{}}function he(e){let t=$(),n=e.querySelector(`#notedis-email-field`),r=e.querySelector(`#notedis-email-remembered`);t&&n&&r&&(n.querySelector(`input[name="email"]`).value=t,n.style.display=`none`,r.style.display=`block`,e.querySelector(`#notedis-email-remembered-address`).textContent=t,e.querySelector(`#notedis-change-email`).addEventListener(`click`,()=>{r.style.display=`none`,n.style.display=`block`,n.querySelector(`input[name="email"]`).focus()}))}function ge(e){let t=e.querySelector(`#notedis-more-details`);t&&t.addEventListener(`invalid`,()=>{t.open=!0},!0)}async function _e(){try{let e=await fetch(`${t.apiUrl}/api/site/status?site_key=${t.siteKey}`,{method:`GET`,headers:{Accept:`application/json`}});if(e.ok){let t=await e.json();return t.fields&&(J={...J,...t.fields}),t.capture===`page`&&(Y=`page`),Object.prototype.hasOwnProperty.call(D,t.icon)&&(X=t.icon),Z=t.pins===!0,Q=t.branding===!0,t.labels&&typeof t.labels==`object`&&(a=t.labels),i=await d(u(t.language,t.fallback_language,Array.isArray(t.languages)?t.languages:[])),t.active===!0}return!1}catch(e){return console.error(`Notedis: Failed to check site status:`,e),!1}}async function ve(){await _e()?(document.readyState===`loading`?document.addEventListener(`DOMContentLoaded`,()=>{O(),F()}):(O(),F()),window.addEventListener(`hashchange`,F)):p(`Widget disabled - site is inactive`)}window.notedisWidget={version:`1.0.0`,config:t,open:I,close:L,pin:P},ve()}t()})();

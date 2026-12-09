@@ -9,13 +9,12 @@
 //
 //   writeLangFiles() — regenerates src/lang/<code>.js from the locale JSON,
 //     each wrapping its messages in the /* notedis:messages:start/end */ block
-//     the Notedis app parses.
+//     older consumers parse. (The widget bundles English from locales/en.json
+//     directly; the build also emits every locale as dist/js/<code>.json, which
+//     the Notedis app reads.)
 //
-//   syncEnglish() — rewrites the English messages block inside src/widget.js
-//     from en.json, keeping the widget's shipped English in step with the
-//     source of truth.
-//
-// Run `node i18n.mjs` to do all three; import the functions from the build.
+// Run `node i18n.mjs` to validate and regenerate the language files; import the
+// functions from the build.
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,7 +22,6 @@ import { fileURLToPath } from 'node:url';
 const root = dirname(fileURLToPath(import.meta.url));
 const localesDir = join(root, 'locales');
 const langOutDir = join(root, 'src', 'lang');
-const widgetPath = join(root, 'src', 'widget.js');
 
 const languageNames = {
   en: 'English',
@@ -97,18 +95,6 @@ export function writeLangFiles() {
   }
 }
 
-export function syncEnglish() {
-  const english = readLocale('en');
-  const source = readFileSync(widgetPath, 'utf8');
-  const pattern = /\/\* notedis:messages:start \*\/[\s\S]*?\/\* notedis:messages:end \*\//;
-  if (!pattern.test(source)) {
-    throw new Error('Could not find the English messages marker block in src/widget.js');
-  }
-  // Indent the block to sit inside `messages = { en: ... }` (8 spaces).
-  const rendered = markerBlock(english).replace(/\n/g, '\n        ');
-  writeFileSync(widgetPath, source.replace(pattern, rendered));
-}
-
 // A pseudo-locale wraps every English value in brackets, keeping any
 // {placeholders} intact. A browser test runs the widget in it and fails on any
 // visible string without brackets — i.e. a string that bypasses translation.
@@ -125,6 +111,5 @@ const isMain = process.argv[1] && process.argv[1].endsWith('i18n.mjs');
 if (isMain) {
   const codes = validate();
   writeLangFiles();
-  syncEnglish();
-  console.log(`i18n: validated ${codes.length} locales (${codes.join(', ')}), wrote lang files and synced English`);
+  console.log(`i18n: validated ${codes.length} locales (${codes.join(', ')}) and wrote lang files`);
 }

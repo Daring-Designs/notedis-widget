@@ -8,16 +8,11 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const distDir = join(here, '..', 'dist');
 
-// Read a locale's messages straight from the built file's marker block, the
-// same way the Notedis app does, so assertions compare against the shipped
-// wording instead of copies pasted into the test.
+// Read a locale's messages from the shipped <code>.json, the same file the
+// Notedis app reads, so assertions compare against the shipped wording instead
+// of copies pasted into the test.
 function messagesFor(code) {
-  const path = code === 'en'
-    ? join(distDir, 'js', 'widget.js')
-    : join(distDir, 'js', 'widget-lang', `${code}.js`);
-  const source = readFileSync(path, 'utf8');
-  const block = source.match(/notedis:messages:start \*\/(.*?)\/\* notedis:messages:end/s);
-  return JSON.parse(block[1]);
+  return JSON.parse(readFileSync(join(distDir, 'js', `${code}.json`), 'utf8'));
 }
 
 let stub;
