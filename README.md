@@ -1,14 +1,23 @@
 # Notedis Widget
 
 The [Notedis](https://notedis.com) visual-feedback widget, packaged so any site
-can host it. Visitors open the launcher, draw on a screenshot of the page, and
-send a ticket with the page URL, browser, and system already attached.
+can host it. A visitor clicks the launcher, draws on a screenshot of the page or
+drops a pin on the exact element, and sends a ticket — with the page URL,
+browser, and operating system already attached. The site owner reads and replies
+to tickets in their [Notedis](https://notedis.com) dashboard.
 
-This is the single source for the widget that the notedis.com app, the Craft
-plugin, the Statamic addon, and the WordPress plugin all build from. It carries
-the widget script, its language files, pinned-comment mode, and the two helper
-libraries it needs, so a host serves everything from its own domain and the
-widget loads **nothing from a third-party CDN**.
+It is ideal for client review and QA: the people reviewing a site don't need an
+account or any training — they point at the problem, and you get a ticket.
+
+- **Product & sign-up:** <https://notedis.com>
+- **Get your site key:** create a site in your [Notedis dashboard](https://notedis.com)
+  — each site has a public `siteKey` you pass to the widget.
+
+This repository is the single source for the widget that the notedis.com app, the
+Craft plugin, the Statamic addon, and the WordPress plugin all build from. It
+carries the widget script, its language files, pinned-comment mode, and the two
+helper libraries it needs, so a host serves everything from its own domain and
+the widget loads **nothing from a third-party CDN**.
 
 Both bundled libraries are MIT licensed:
 
@@ -17,11 +26,30 @@ Both bundled libraries are MIT licensed:
 - [modern-screenshot](https://github.com/qq15725/modern-screenshot) 4.7.0 —
   renders the visible page into the annotated screenshot.
 
+## Quick start
+
+1. Create a site at [notedis.com](https://notedis.com) and copy its `siteKey`.
+2. Add two script tags to your page:
+
+   ```html
+   <script>
+     window.notedisConfig = { siteKey: 'YOUR_SITE_KEY' };
+   </script>
+   <script src="https://notedis.com/js/widget.js" async></script>
+   ```
+
+3. Reload the page — the feedback launcher appears in the corner. Tickets land in
+   your [Notedis dashboard](https://notedis.com).
+
+That is the hosted setup. To serve the widget from your own domain instead (no
+third-party or cross-origin requests), install the package and
+[self-host](#self-hosted-no-third-party-or-cross-origin-requests).
+
 ## Install
 
 ```sh
-npm install @daringdesigns/notedis-widget   # Node / bundler consumers
-composer require notedis/widget              # PHP / Laravel / Statamic / Craft
+npm install @daringdesigns/notedis-widget     # Node / bundler consumers
+composer require daringdesigns/notedis-widget  # PHP / Laravel / Statamic / Craft
 ```
 
 Or copy `dist/js` into your own public assets.
@@ -43,19 +71,9 @@ them.
 ## Use it
 
 Define `window.notedisConfig`, then load `widget.js`. The only required value is
-`siteKey`.
-
-### Hosted (the notedis.com default)
-
-With no asset options, every companion file resolves against `apiUrl`
-(`https://notedis.com`), exactly as the hosted script always has:
-
-```html
-<script>
-  window.notedisConfig = { siteKey: 'YOUR_SITE_KEY' };
-</script>
-<script src="https://notedis.com/js/widget.js" async></script>
-```
+`siteKey` (from your [Notedis dashboard](https://notedis.com)). With no asset
+options every companion file resolves against `apiUrl` (`https://notedis.com`),
+which is the hosted setup shown in [Quick start](#quick-start).
 
 ### Self-hosted (no third-party or cross-origin requests)
 
@@ -98,6 +116,15 @@ details.
 Set `assetBaseUrl` and you normally need none of the last four; they exist for
 hosts that place individual files on different paths.
 
+## Feature flags from the dashboard
+
+Some behaviour is controlled per-site from the [Notedis dashboard](https://notedis.com),
+not from `notedisConfig`: the widget reads them from `GET {apiUrl}/api/site/status`
+at startup. These include the launcher icon, the widget language and fallback,
+which optional ticket fields show (title, category, priority), whether
+pinned-comment mode is on, and whether to capture the page as an image. You set
+them where you manage the site; the widget just reflects them.
+
 ## PHP helper
 
 For PHP consumers, `Notedis\Widget\Widget` resolves the installed asset paths so
@@ -106,19 +133,44 @@ a plugin can publish them without hardcoding vendor paths:
 ```php
 use Notedis\Widget\Widget;
 
-Widget::assetPath();   // absolute path to dist/js — publish this
-Widget::scriptName();  // 'widget.js'
+Widget::distPath();    // absolute path to dist/ — publish this directory
+Widget::assetPath();   // the directory to point assetBaseUrl at (dist/)
+Widget::scriptName();  // 'js/widget.js' — path under assetBaseUrl
 ```
 
-## Build
+## Translations
 
-`dist/` is committed, so consumers need no build step. To rebuild it from
-`src/` and `vendor/`:
+The widget ships English plus German, Spanish, French, Dutch and Portuguese, and
+loads the active language from the dashboard setting. Adding a language is adding
+a JSON file — see the translation guide in
+[CONTRIBUTING.md](CONTRIBUTING.md#adding-or-improving-a-translation). Several
+bundled locales include machine-translated strings awaiting native review;
+corrections are welcome.
+
+## Build and test
+
+`dist/` is committed, so consumers need no build step. To work on the widget:
 
 ```sh
-npm run build    # assemble dist/ and syntax-check every script
-npm run check    # syntax-check only, no write
+npm install
+npx playwright install chromium   # one-time, for the browser tests
+
+npm run build    # validate locales, lint, regenerate languages, bundle dist/
+npm run check    # validate + lint only, no write
+npm run lint     # ESLint over src/
+npm test         # build, then run the Playwright browser tests
 ```
+
+The widget is authored as ES modules in `src/` and bundled by Vite into a
+minified IIFE. See [CLAUDE.md](CLAUDE.md) for the architecture and the rules a
+change must follow.
+
+## Links
+
+- [notedis.com](https://notedis.com) — product, sign-up, and your dashboard
+- [Contributing guide](CONTRIBUTING.md) — code and translation contributions
+- [Security policy](SECURITY.md) — reporting a vulnerability
+- [Changelog](CHANGELOG.md)
 
 ## License
 
