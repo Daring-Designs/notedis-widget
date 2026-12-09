@@ -94,7 +94,7 @@ stale.
 
 ## Going public / releasing
 
-The repository is private until the owner makes it public. Do not publish to npm
-(`@daringdesigns/notedis-widget`) or Packagist (`daringdesigns/notedis-widget`),
-tag a release, or flip visibility without the owner's explicit go-ahead. The
-version is `0.0.0` until then.
+The package is published to npm (`@daringdesigns/notedis-widget`) and Packagist
+(`daringdesigns/notedis-widget`). Do not publish a new version or tag a release
+without the owner's go-ahead. Bump the version in `package.json`, update
+`CHANGELOG.md`, and tag `vX.Y.Z` to match.

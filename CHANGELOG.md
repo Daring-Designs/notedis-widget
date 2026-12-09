@@ -4,7 +4,7 @@ All notable changes to this package are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project aims to
 follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.0.0] - 2026-12-09
 
 ### Security
 - Escape the API error message and validate the pricing and ticket URLs (http/https/mailto only) before they reach the DOM, and restrict the accent colour to a plain CSS colour. Closes latent injection points on the error and pinned-comment paths; covered by regression tests.

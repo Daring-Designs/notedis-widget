@@ -1,6 +1,6 @@
 {
   "name": "@daringdesigns/notedis-widget",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "description": "The Notedis visual-feedback widget as a self-contained, framework-agnostic package. Loads no third-party CDN: a host points assetBaseUrl at its own copy of dist/js and the widget, its languages, pinned-comment mode, ua-parser-js (MIT) and modern-screenshot (MIT) all resolve from there.",
   "license": "MIT",
   "author": "Daring Designs",
