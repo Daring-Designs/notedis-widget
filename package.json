@@ -35,7 +35,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/daringdesigns/notedis-widget.git"
+    "url": "git+https://github.com/Daring-Designs/notedis-widget.git"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

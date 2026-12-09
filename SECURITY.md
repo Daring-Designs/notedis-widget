@@ -5,7 +5,7 @@
 Please do not open a public issue for security vulnerabilities.
 
 Report them privately through GitHub's
-[security advisories](https://github.com/daringdesigns/notedis-widget/security/advisories/new),
+[security advisories](https://github.com/Daring-Designs/notedis-widget/security/advisories/new),
 or by email to the maintainers at the address on the Notedis website
 (https://notedis.com). We aim to acknowledge a report within a few business days.
 

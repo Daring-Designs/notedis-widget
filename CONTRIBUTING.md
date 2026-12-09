@@ -7,7 +7,7 @@ change before opening a pull request.
 ## Getting set up
 
 ```sh
-git clone https://github.com/daringdesigns/notedis-widget.git
+git clone https://github.com/Daring-Designs/notedis-widget.git
 cd notedis-widget
 npm install
 npx playwright install chromium   # one-time, for the browser tests
