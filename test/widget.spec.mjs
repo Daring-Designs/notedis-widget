@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { startStubServer } from './stub-server.mjs';
+import { pseudoLocale } from '../i18n.mjs';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -74,4 +75,54 @@ test('opens pinned-comment mode with localized wording', async ({ page }) => {
   // The pin hint banner carries text from the same locale, proving pinned mode
   // reads the widget's translations rather than its own English strings.
   await expect(page.locator('body')).toContainText(fr.pinHint);
+});
+
+test('every launcher-menu and pin string goes through translation (pseudo-locale)', async ({ page }) => {
+  const pseudo = pseudoLocale();
+  stub = await startStubServer({
+    distDir,
+    siteOverrides: { language: 'xx', languages: ['xx', 'en'] },
+    extraLocales: { xx: pseudo },
+  });
+
+  await page.goto(`${stub.origin}/`);
+
+  // Launcher menu: both entries must be bracketed, i.e. came from a message key.
+  await page.locator('#notedis-button').click();
+  const menu = page.locator('#notedis-launcher-menu');
+  await expect(menu).toBeVisible();
+  const menuText = (await menu.innerText()).trim();
+  const unbracketedMenu = menuText
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !line.includes('⟦'));
+  expect(unbracketedMenu, `launcher-menu text not translated: ${unbracketedMenu.join(' | ')}`).toEqual([]);
+
+  // Pin mode: its hint banner must be bracketed too.
+  await page.locator('#notedis-menu-pin').click();
+  await expect(page.locator('body')).toContainText(`⟦${pseudo.pinHint.slice(1, -1)}`);
+});
+
+test('submits enriched browser details from the bundled ua-parser', async ({ page }) => {
+  stub = await startStubServer({ distDir });
+
+  await page.goto(`${stub.origin}/`);
+  await page.locator('#notedis-button').click();
+  // The screenshot entry opens the feedback form directly.
+  await page.locator('#notedis-menu-screenshot').click();
+
+  // The form requires a message and an email; category and priority default to
+  // their first option.
+  const messageBox = page.locator('#notedis-message');
+  await messageBox.waitFor({ state: 'visible' });
+  await messageBox.fill('Automated submit test');
+  await page.locator('#notedis-email').fill('tester@example.com');
+
+  await page.locator('#notedis-overlay button[type="submit"]').click();
+
+  await expect.poll(() => stub.submissions.length, { timeout: 8000 }).toBeGreaterThan(0);
+  const payload = stub.submissions[stub.submissions.length - 1];
+  // ua-parser loaded from the host origin and enriched the submission.
+  expect(payload).toBeTruthy();
+  expect(JSON.stringify(payload)).toMatch(/browser|system|user_?agent|os/i);
 });

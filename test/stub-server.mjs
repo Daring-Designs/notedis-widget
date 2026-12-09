@@ -15,7 +15,7 @@ const contentTypes = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-export function startStubServer({ distDir, siteOverrides = {}, port = 0 } = {}) {
+export function startStubServer({ distDir, siteOverrides = {}, extraLocales = {}, port = 0 } = {}) {
   const submissions = [];
 
   const site = {
@@ -79,6 +79,18 @@ export function startStubServer({ distDir, siteOverrides = {}, port = 0 } = {}) 
         + `<body><h1>Host page</h1>`
         + `<script>window.notedisConfig={siteKey:'TEST_SITE_KEY',apiUrl:'${origin}',assetBaseUrl:'${origin}'};</script>`
         + `<script src="${origin}/js/widget.js" async></script></body></html>`
+      );
+    }
+
+    // A locale supplied by the test (e.g. a pseudo-locale) is served from the
+    // same widget-lang path the widget requests, overriding any file on disk.
+    const localeMatch = pathname.match(/^\/js\/widget-lang\/([a-z-]+)\.js$/);
+    if (localeMatch && extraLocales[localeMatch[1]]) {
+      const code = localeMatch[1];
+      response.writeHead(200, { 'Content-Type': contentTypes['.js'] });
+      return response.end(
+        `window.notedisLang=window.notedisLang||{};`
+        + `window.notedisLang.${code}=${JSON.stringify(extraLocales[code])};`
       );
     }
 

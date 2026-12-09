@@ -109,6 +109,18 @@ export function syncEnglish() {
   writeFileSync(widgetPath, source.replace(pattern, rendered));
 }
 
+// A pseudo-locale wraps every English value in brackets, keeping any
+// {placeholders} intact. A browser test runs the widget in it and fails on any
+// visible string without brackets — i.e. a string that bypasses translation.
+export function pseudoLocale() {
+  const english = readLocale('en');
+  const pseudo = {};
+  for (const [key, value] of Object.entries(english)) {
+    pseudo[key] = `⟦${value}⟧`;
+  }
+  return pseudo;
+}
+
 const isMain = process.argv[1] && process.argv[1].endsWith('i18n.mjs');
 if (isMain) {
   const codes = validate();
