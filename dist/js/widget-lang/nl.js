@@ -1,4 +1,5 @@
-// Notedis widget text: nl. The object below is strict JSON with the same keys as English in widget.js.
+// Notedis widget text: nl (Nederlands). Generated from locales/nl.json by i18n.mjs.
+// The object below is strict JSON with the same keys as English in widget.js.
 window.notedisLang = window.notedisLang || {};
 window.notedisLang.nl = /* notedis:messages:start */ {
     "launcher": "Feedback sturen",
@@ -82,5 +83,31 @@ window.notedisLang.nl = /* notedis:messages:start */ {
     "captureFailed": "Schermafbeelding mislukt. Probeer het opnieuw of upload zelf.",
     "thanks": "Bedankt! Je feedback is verstuurd.",
     "submitFailed": "Feedback kon niet worden verstuurd. Probeer het later opnieuw.",
-    "submitFailedConnection": "Feedback kon niet worden verstuurd. Controleer je verbinding en probeer het opnieuw."
+    "submitFailedConnection": "Feedback kon niet worden verstuurd. Controleer je verbinding en probeer het opnieuw.",
+    "menuBeta": "Bèta",
+    "menuPin": "Reageer op de pagina",
+    "menuPinHint": "Klik op het bedoelde element",
+    "menuScreenshot": "Stuur een screenshot",
+    "menuScreenshotHint": "Teken op een afbeelding van de pagina",
+    "menuPinUnavailable": "Reacties op de pagina zijn momenteel niet beschikbaar. Je kunt in plaats daarvan een screenshot sturen.",
+    "pinScreenshotInstead": "Stuur in plaats daarvan een screenshot",
+    "pinHint": "Klik ergens op de pagina om een reactie achter te laten",
+    "pinViewing": "Vastgezette reacties op deze pagina",
+    "pinAddComment": "Een reactie toevoegen",
+    "pinDone": "Klaar",
+    "pinPlaceholder": "Wat moet hier veranderen?",
+    "pinEmailPlaceholder": "Je e-mailadres",
+    "pinSend": "Verzenden",
+    "pinSending": "Verzenden…",
+    "pinCancel": "Annuleren",
+    "pinSent": "Reactie verzonden",
+    "pinFailed": "De reactie kon niet worden verzonden. Probeer het opnieuw.",
+    "pinNeedMessage": "Schrijf eerst een reactie.",
+    "pinNeedEmail": "Vul je e-mailadres in zodat we kunnen antwoorden.",
+    "pinMoved": "Deze pagina is gewijzigd sinds de reactie is achtergelaten, dus de markering kan zijn verschoven.",
+    "pinYours": "Jouw reactie",
+    "pinHidden": "Open dit ticket in Notedis om de reactie te lezen.",
+    "pinOpenTicket": "Ticket openen",
+    "pinClose": "Sluiten",
+    "pinMissing": "Die vastgezette reactie staat niet meer open op deze pagina."
 } /* notedis:messages:end */;

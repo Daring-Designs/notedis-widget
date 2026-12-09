@@ -1,4 +1,5 @@
-// Notedis widget text: es. The object below is strict JSON with the same keys as English in widget.js.
+// Notedis widget text: es (Español). Generated from locales/es.json by i18n.mjs.
+// The object below is strict JSON with the same keys as English in widget.js.
 window.notedisLang = window.notedisLang || {};
 window.notedisLang.es = /* notedis:messages:start */ {
     "launcher": "Enviar comentarios",
@@ -82,5 +83,31 @@ window.notedisLang.es = /* notedis:messages:start */ {
     "captureFailed": "La captura ha fallado. Inténtalo de nuevo o súbela manualmente.",
     "thanks": "¡Gracias! Tus comentarios se han enviado correctamente.",
     "submitFailed": "No se pudieron enviar los comentarios. Inténtalo más tarde.",
-    "submitFailedConnection": "No se pudieron enviar los comentarios. Comprueba tu conexión e inténtalo de nuevo."
+    "submitFailedConnection": "No se pudieron enviar los comentarios. Comprueba tu conexión e inténtalo de nuevo.",
+    "menuBeta": "Beta",
+    "menuPin": "Comentar en la página",
+    "menuPinHint": "Haz clic en el elemento que quieres señalar",
+    "menuScreenshot": "Enviar una captura",
+    "menuScreenshotHint": "Dibuja sobre una imagen de la página",
+    "menuPinUnavailable": "Los comentarios en la página no están disponibles ahora mismo. Puedes enviar una captura en su lugar.",
+    "pinScreenshotInstead": "Enviar una captura en su lugar",
+    "pinHint": "Haz clic en cualquier parte de la página para dejar un comentario",
+    "pinViewing": "Comentarios fijados en esta página",
+    "pinAddComment": "Añadir un comentario",
+    "pinDone": "Listo",
+    "pinPlaceholder": "¿Qué debería cambiar aquí?",
+    "pinEmailPlaceholder": "Tu correo electrónico",
+    "pinSend": "Enviar",
+    "pinSending": "Enviando…",
+    "pinCancel": "Cancelar",
+    "pinSent": "Comentario enviado",
+    "pinFailed": "No se pudo enviar el comentario. Inténtalo de nuevo.",
+    "pinNeedMessage": "Escribe un comentario primero.",
+    "pinNeedEmail": "Introduce tu correo para que podamos responderte.",
+    "pinMoved": "Esta página ha cambiado desde que se dejó el comentario, así que la marca puede haberse movido.",
+    "pinYours": "Tu comentario",
+    "pinHidden": "Abre este ticket en Notedis para leer el comentario.",
+    "pinOpenTicket": "Abrir ticket",
+    "pinClose": "Cerrar",
+    "pinMissing": "Ese comentario fijado ya no está abierto en esta página."
 } /* notedis:messages:end */;

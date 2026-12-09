@@ -34,6 +34,8 @@
     "url": "git+https://github.com/daringdesigns/notedis-widget.git"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "@playwright/test": "^1.65.2",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.65.2"
   }
 }

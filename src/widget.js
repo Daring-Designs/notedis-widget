@@ -111,7 +111,33 @@
             "captureFailed": "Screenshot failed. Please try again or upload manually.",
             "thanks": "Thank you! Your feedback has been submitted successfully.",
             "submitFailed": "Failed to submit feedback. Please try again later.",
-            "submitFailedConnection": "Failed to submit feedback. Please check your connection and try again."
+            "submitFailedConnection": "Failed to submit feedback. Please check your connection and try again.",
+            "menuBeta": "Beta",
+            "menuPin": "Comment on the page",
+            "menuPinHint": "Click the thing you mean",
+            "menuScreenshot": "Send a screenshot",
+            "menuScreenshotHint": "Draw on a picture of the page",
+            "menuPinUnavailable": "Comments on the page are unavailable right now. You can send a screenshot instead.",
+            "pinScreenshotInstead": "Send a screenshot instead",
+            "pinHint": "Click anywhere on the page to leave a comment",
+            "pinViewing": "Pinned comments on this page",
+            "pinAddComment": "Add a comment",
+            "pinDone": "Done",
+            "pinPlaceholder": "What should change here?",
+            "pinEmailPlaceholder": "Your email",
+            "pinSend": "Send",
+            "pinSending": "Sending…",
+            "pinCancel": "Cancel",
+            "pinSent": "Comment sent",
+            "pinFailed": "The comment could not be sent. Please try again.",
+            "pinNeedMessage": "Write a comment first.",
+            "pinNeedEmail": "Enter your email so we can reply.",
+            "pinMoved": "This page has changed since the comment was left, so the pin may have moved.",
+            "pinYours": "Your comment",
+            "pinHidden": "Open this ticket in Notedis to read the comment.",
+            "pinOpenTicket": "Open ticket",
+            "pinClose": "Close",
+            "pinMissing": "That pinned comment is no longer open on this page."
         } /* notedis:messages:end */
     };
 
@@ -589,17 +615,6 @@
         button.addEventListener('click', sitePins ? toggleLauncherMenu : openFeedbackModal);
     }
 
-    // Pinned comments are in beta: their wording is English only for now and
-    // lives outside the translated messages above.
-    const pinText = {
-        beta: 'Beta',
-        pin: 'Comment on the page',
-        pinHint: 'Click the thing you mean',
-        screenshot: 'Send a screenshot',
-        screenshotHint: 'Draw on a picture of the page',
-        unavailable: 'Comments on the page are unavailable right now. You can send a screenshot instead.',
-    };
-
     function closeLauncherMenu() {
         const menu = document.getElementById('notedis-launcher-menu');
 
@@ -643,8 +658,8 @@
         `;
 
         [
-            { id: 'notedis-menu-pin', label: pinText.pin, hint: pinText.pinHint, action: openPinMode, beta: true },
-            { id: 'notedis-menu-screenshot', label: pinText.screenshot, hint: pinText.screenshotHint, action: openFeedbackModal },
+            { id: 'notedis-menu-pin', label: t('menuPin'), hint: t('menuPinHint'), action: openPinMode, beta: true },
+            { id: 'notedis-menu-screenshot', label: t('menuScreenshot'), hint: t('menuScreenshotHint'), action: openFeedbackModal },
         ].forEach((option) => {
             const item = document.createElement('button');
             item.type = 'button';
@@ -667,7 +682,7 @@
 
             if (option.beta) {
                 const badge = document.createElement('span');
-                badge.textContent = pinText.beta;
+                badge.textContent = t('menuBeta');
                 badge.style.cssText = 'margin-left: 8px; padding: 1px 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); font-size: 10px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; vertical-align: middle;';
                 label.appendChild(badge);
             }
@@ -755,7 +770,7 @@
             await pins.start(pinApi());
         } catch (error) {
             debugLog('Pinned comments unavailable:', error);
-            showToast(pinText.unavailable, 'info');
+            showToast(t('menuPinUnavailable'), 'info');
             openFeedbackModal();
         }
     }

@@ -13,29 +13,8 @@
         return;
     }
 
-    const text = {
-        hint: 'Click anywhere on the page to leave a comment',
-        viewing: 'Pinned comments on this page',
-        screenshotInstead: 'Send a screenshot instead',
-        addComment: 'Add a comment',
-        done: 'Done',
-        placeholder: 'What should change here?',
-        emailPlaceholder: 'Your email',
-        send: 'Send',
-        sending: 'Sending…',
-        cancel: 'Cancel',
-        sent: 'Comment sent',
-        failed: 'The comment could not be sent. Please try again.',
-        needMessage: 'Write a comment first.',
-        needEmail: 'Enter your email so we can reply.',
-        moved: 'This page has changed since the comment was left, so the pin may have moved.',
-        yours: 'Your comment',
-        hidden: 'Open this ticket in Notedis to read the comment.',
-        openTicket: 'Open ticket',
-        close: 'Close',
-        missing: 'That pinned comment is no longer open on this page.',
-    };
-
+    // Every visitor-facing string comes from the widget's translations through
+    // api.t(), so pinned-comment mode localizes with the rest of the UI.
     let api = null;
     let mode = null; // 'comment' while placing pins, 'view' while only showing them
     let pins = [];
@@ -306,7 +285,7 @@
         marker.id = `notedis-pin-${pin.id || 'draft'}`;
         marker.setAttribute('data-notedis-pin', pin.id || 'draft');
         marker.setAttribute('data-anchored', spot.anchored ? 'true' : 'false');
-        marker.title = spot.anchored ? '' : text.moved;
+        marker.title = spot.anchored ? '' : api.t('pinMoved');
         marker.textContent = label;
 
         if (!isDraft) {
@@ -423,7 +402,7 @@
             font:400 14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;`;
 
         const meta = [
-            pin.author || (mine ? text.yours : null),
+            pin.author || (mine ? api.t('pinYours') : null),
             pin.created_at || (mine && mine.at) ? new Date(pin.created_at || mine.at).toLocaleDateString() : null,
             pin.category && pin.category !== 'general' ? pin.category : null,
             pin.priority ? pin.priority : null,
@@ -437,7 +416,7 @@
 
         info.appendChild(message
             ? line(message, 'white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto;')
-            : line(text.hidden, 'color:#6b7280;'));
+            : line(api.t('pinHidden'), 'color:#6b7280;'));
 
         const actions = document.createElement('div');
         actions.style.cssText = 'display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:10px;';
@@ -449,12 +428,12 @@
             link.href = pin.ticket_url;
             link.target = '_blank';
             link.rel = 'noopener';
-            link.textContent = `${text.openTicket} ↗`;
+            link.textContent = `${api.t('pinOpenTicket')} ↗`;
             link.style.cssText = 'color:#111827;font-size:13px;font-weight:500;text-decoration:underline;text-underline-offset:3px;';
             actions.appendChild(link);
         }
 
-        const close = button(text.close, 'notedis-pin-info-close', false);
+        const close = button(api.t('pinClose'), 'notedis-pin-info-close', false);
         close.style.background = '#f3f4f6';
         close.style.color = '#111827';
         close.addEventListener('click', closeInfo);
@@ -592,19 +571,19 @@
 
         const label = document.createElement('span');
         label.id = 'notedis-pin-bar-label';
-        label.textContent = mode === 'comment' ? text.hint : text.viewing;
+        label.textContent = mode === 'comment' ? api.t('pinHint') : api.t('pinViewing');
         label.setAttribute('data-highlighted', highlightedId || '');
         bar.appendChild(label);
 
         if (mode === 'comment') {
-            const screenshot = button(text.screenshotInstead, 'notedis-pin-screenshot', false);
+            const screenshot = button(api.t('pinScreenshotInstead'), 'notedis-pin-screenshot', false);
             screenshot.addEventListener('click', () => {
                 stop();
                 api.openFeedbackModal();
             });
             bar.appendChild(screenshot);
         } else {
-            const add = button(text.addComment, 'notedis-pin-add', false);
+            const add = button(api.t('pinAddComment'), 'notedis-pin-add', false);
             add.addEventListener('click', () => {
                 highlightedId = null;
                 outline.style.display = 'none';
@@ -613,7 +592,7 @@
             bar.appendChild(add);
         }
 
-        const done = button(text.done, 'notedis-pin-done', true);
+        const done = button(api.t('pinDone'), 'notedis-pin-done', true);
         done.addEventListener('click', stop);
         bar.appendChild(done);
 
@@ -681,7 +660,7 @@
             box-shadow:0 20px 40px rgba(0,0,0,.3);
             font:400 14px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;`;
 
-        const message = field('textarea', 'notedis-pin-message', text.placeholder);
+        const message = field('textarea', 'notedis-pin-message', api.t('pinPlaceholder'));
         message.rows = 3;
         message.maxLength = 2000;
         popover.appendChild(message);
@@ -689,7 +668,7 @@
         let email = null;
 
         if (!api.getRememberedEmail()) {
-            email = field('input', 'notedis-pin-email', text.emailPlaceholder);
+            email = field('input', 'notedis-pin-email', api.t('pinEmailPlaceholder'));
             email.type = 'email';
             email.autocomplete = 'email';
             popover.appendChild(email);
@@ -706,12 +685,12 @@
         const actions = document.createElement('div');
         actions.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;';
 
-        const cancel = button(text.cancel, 'notedis-pin-cancel', false);
+        const cancel = button(api.t('pinCancel'), 'notedis-pin-cancel', false);
         cancel.style.background = '#f3f4f6';
         cancel.style.color = '#111827';
         cancel.addEventListener('click', closePopover);
 
-        const send = button(text.send, 'notedis-pin-send', true);
+        const send = button(api.t('pinSend'), 'notedis-pin-send', true);
         // requestSubmit is missing from Safari before 16; a submit event does the same job here.
         send.addEventListener('click', () => (popover.requestSubmit
             ? popover.requestSubmit()
@@ -730,7 +709,7 @@
         const fail = (reason) => {
             error.textContent = reason;
             error.style.display = 'block';
-            send.textContent = text.send;
+            send.textContent = api.t('pinSend');
             send.style.pointerEvents = '';
         };
 
@@ -746,15 +725,15 @@
             const address = email ? email.value.trim() : api.getRememberedEmail();
 
             if (!body) {
-                return fail(text.needMessage);
+                return fail(api.t('pinNeedMessage'));
             }
 
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
-                return fail(text.needEmail);
+                return fail(api.t('pinNeedEmail'));
             }
 
             error.style.display = 'none';
-            send.textContent = text.sending;
+            send.textContent = api.t('pinSending');
             send.style.pointerEvents = 'none';
             sending = true;
 
@@ -763,11 +742,11 @@
                 sending = false;
                 api.rememberEmail(address);
                 closePopover();
-                api.showToast(text.sent, 'success');
+                api.showToast(api.t('pinSent'), 'success');
                 await loadPins();
             } catch (problem) {
                 sending = false;
-                fail(problem.message || text.failed);
+                fail(problem.message || api.t('pinFailed'));
             }
         });
 
@@ -946,7 +925,7 @@
         });
 
         if (!response.ok) {
-            let reason = text.failed;
+            let reason = api.t('pinFailed');
 
             try {
                 reason = (await response.json()).message || reason;
@@ -1137,7 +1116,7 @@
         const pin = pins.find((candidate) => candidate.id === id);
 
         if (!pin) {
-            api.showToast(text.missing, 'error');
+            api.showToast(api.t('pinMissing'), 'error');
             return;
         }
 
@@ -1147,7 +1126,7 @@
             spot.element.scrollIntoView({ block: 'center', inline: 'nearest' });
         } else {
             window.scrollTo({ top: Math.max(0, pin.page_y - window.innerHeight / 2) });
-            api.showToast(text.moved, 'info');
+            api.showToast(api.t('pinMoved'), 'info');
         }
 
         draw();

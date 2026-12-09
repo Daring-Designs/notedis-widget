@@ -1,4 +1,5 @@
-// Notedis widget text: de. The object below is strict JSON with the same keys as English in widget.js.
+// Notedis widget text: de (Deutsch). Generated from locales/de.json by i18n.mjs.
+// The object below is strict JSON with the same keys as English in widget.js.
 window.notedisLang = window.notedisLang || {};
 window.notedisLang.de = /* notedis:messages:start */ {
     "launcher": "Feedback senden",
@@ -82,5 +83,31 @@ window.notedisLang.de = /* notedis:messages:start */ {
     "captureFailed": "Screenshot fehlgeschlagen. Bitte erneut versuchen oder manuell hochladen.",
     "thanks": "Vielen Dank! Ihr Feedback wurde erfolgreich gesendet.",
     "submitFailed": "Feedback konnte nicht gesendet werden. Bitte versuchen Sie es später erneut.",
-    "submitFailedConnection": "Feedback konnte nicht gesendet werden. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
+    "submitFailedConnection": "Feedback konnte nicht gesendet werden. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "menuBeta": "Beta",
+    "menuPin": "Auf der Seite kommentieren",
+    "menuPinHint": "Klicke auf das gemeinte Element",
+    "menuScreenshot": "Screenshot senden",
+    "menuScreenshotHint": "Zeichne auf ein Bild der Seite",
+    "menuPinUnavailable": "Kommentare auf der Seite sind derzeit nicht verfügbar. Du kannst stattdessen einen Screenshot senden.",
+    "pinScreenshotInstead": "Stattdessen Screenshot senden",
+    "pinHint": "Klicke irgendwo auf der Seite, um einen Kommentar zu hinterlassen",
+    "pinViewing": "Angeheftete Kommentare auf dieser Seite",
+    "pinAddComment": "Kommentar hinzufügen",
+    "pinDone": "Fertig",
+    "pinPlaceholder": "Was sollte hier geändert werden?",
+    "pinEmailPlaceholder": "Deine E-Mail",
+    "pinSend": "Senden",
+    "pinSending": "Wird gesendet…",
+    "pinCancel": "Abbrechen",
+    "pinSent": "Kommentar gesendet",
+    "pinFailed": "Der Kommentar konnte nicht gesendet werden. Bitte versuche es erneut.",
+    "pinNeedMessage": "Schreibe zuerst einen Kommentar.",
+    "pinNeedEmail": "Gib deine E-Mail an, damit wir antworten können.",
+    "pinMoved": "Diese Seite hat sich geändert, seit der Kommentar hinterlassen wurde, daher kann sich die Markierung verschoben haben.",
+    "pinYours": "Dein Kommentar",
+    "pinHidden": "Öffne dieses Ticket in Notedis, um den Kommentar zu lesen.",
+    "pinOpenTicket": "Ticket öffnen",
+    "pinClose": "Schließen",
+    "pinMissing": "Dieser angeheftete Kommentar ist auf dieser Seite nicht mehr offen."
 } /* notedis:messages:end */;
