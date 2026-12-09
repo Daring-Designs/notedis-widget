@@ -174,3 +174,72 @@ test('captures the page, annotates it, and submits the annotated image', async (
   expect(serialized).toMatch(/data:image\/(png|jpeg)|screenshot/i);
   expect(foreign, `widget fetched from other origins: ${foreign.join(', ')}`).toEqual([]);
 });
+
+test('does not execute script from a malicious API error response', async ({ page }) => {
+  // The API error path renders message + pricing_url; a hostile value must not
+  // run script or become a javascript: link.
+  stub = await startStubServer({
+    distDir,
+    feedbackError: {
+      status: 403,
+      body: {
+        error_type: 'trial_expired',
+        message: '<img src=x onerror="window.__xss=1"> expired',
+        metadata: {
+          pricing_url: 'javascript:window.__xss=2',
+          owner_email: 'owner@example.com',
+        },
+      },
+    },
+  });
+
+  const dialogs = [];
+  page.on('dialog', (dialog) => { dialogs.push(dialog.message()); dialog.dismiss(); });
+
+  await page.goto(`${stub.origin}/`);
+  await page.locator('#notedis-button').click();
+  await page.locator('#notedis-menu-screenshot').click();
+  await page.locator('#notedis-message').fill('triggering the error path');
+  await page.locator('#notedis-email').fill('tester@example.com');
+  await page.locator('#notedis-overlay button[type="submit"]').click();
+
+  // Wait for the error to render.
+  await page.waitForTimeout(500);
+
+  // The onerror payload must not have run, and no injected <img> should exist.
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+  expect(await page.locator('#notedis-overlay img[src="x"]').count()).toBe(0);
+  // The pricing link, if present, must not carry a javascript: scheme.
+  const hrefs = await page.locator('.notedis-error-pricing-link').evaluateAll(
+    (nodes) => nodes.map((node) => node.getAttribute('href')));
+  for (const href of hrefs) {
+    expect(href ?? '').not.toMatch(/^javascript:/i);
+  }
+  expect(dialogs).toEqual([]);
+});
+
+test('does not follow a javascript: ticket URL on a pinned comment', async ({ page }) => {
+  stub = await startStubServer({
+    distDir,
+    pins: [{
+      id: 'pin-1',
+      message: 'See this',
+      ticket_url: 'javascript:window.__xss=3',
+      selector: 'body',
+      x: 0.5,
+      y: 0.5,
+      anchored: true,
+    }],
+  });
+
+  await page.goto(`${stub.origin}/#notedis-pin=pin-1`);
+  await page.waitForTimeout(600);
+
+  // No ticket link with a javascript: scheme should be rendered.
+  const hrefs = await page.locator('#notedis-pin-info-ticket').evaluateAll(
+    (nodes) => nodes.map((node) => node.getAttribute('href')));
+  for (const href of hrefs) {
+    expect(href ?? '').not.toMatch(/^javascript:/i);
+  }
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+});

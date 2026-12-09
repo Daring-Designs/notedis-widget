@@ -6,6 +6,9 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+- Escape the API error message and validate the pricing and ticket URLs (http/https/mailto only) before they reach the DOM, and restrict the accent colour to a plain CSS colour. Closes latent injection points on the error and pinned-comment paths; covered by regression tests.
+
 ### Added
 - First open-source release: the Notedis widget extracted as a standalone,
   self-hostable package (npm `@daringdesigns/notedis-widget`, Composer

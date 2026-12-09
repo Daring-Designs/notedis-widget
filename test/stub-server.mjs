@@ -15,7 +15,7 @@ const contentTypes = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-export function startStubServer({ distDir, siteOverrides = {}, extraLocales = {}, port = 0 } = {}) {
+export function startStubServer({ distDir, siteOverrides = {}, extraLocales = {}, feedbackError = null, pins = [], port = 0 } = {}) {
   const submissions = [];
 
   const site = {
@@ -60,13 +60,17 @@ export function startStubServer({ distDir, siteOverrides = {}, extraLocales = {}
         parsed = body;
       }
       submissions.push(parsed);
+      if (feedbackError) {
+        response.writeHead(feedbackError.status ?? 403, { 'Content-Type': contentTypes['.json'] });
+        return response.end(JSON.stringify(feedbackError.body ?? {}));
+      }
       response.writeHead(200, { 'Content-Type': contentTypes['.json'] });
       return response.end(JSON.stringify({ ok: true, id: `TEST-${submissions.length}` }));
     }
 
     if (pathname === '/api/site/pins') {
       response.writeHead(200, { 'Content-Type': contentTypes['.json'] });
-      return response.end(JSON.stringify({ pins: [] }));
+      return response.end(JSON.stringify({ pins }));
     }
 
     // A host page served from this same origin, so the widget script is a

@@ -115,6 +115,37 @@ export function boot() {
         });
     }
 
+    // Returns the URL only if it is an http(s) or mailto link, otherwise ''.
+    // Used before putting a URL from the API into an href, so a javascript: or
+    // data: value can never become a clickable link.
+    function safeUrl(value) {
+        if (typeof value !== 'string') {
+            return '';
+        }
+        return /^(https?:|mailto:)/i.test(value.trim()) ? value.trim() : '';
+    }
+
+    // The accent colour goes into inline CSS, so accept only a plain CSS colour
+    // (hex, rgb/rgba, hsl/hsla, or a bare colour name) and fall back to the
+    // default. This blocks a value that tries to break out of the style
+    // context. The default is the brand blue.
+    function safeColor(value) {
+        const colour = String(value == null ? '' : value).trim();
+        const allowed = /^(#[0-9a-f]{3,8}|rgba?\([0-9.,\s%]+\)|hsla?\([0-9.,\s%]+\)|[a-z]+)$/i;
+        return allowed.test(colour) ? colour : '#3B82F6';
+    }
+
+    // Escape a value for an HTML attribute or text context, including the
+    // single quote that h() leaves alone.
+    function escapeHtml(value) {
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     // Customers pick the accent colour, so choose dark or white text on it by its brightness.
 
     /**
@@ -229,10 +260,12 @@ export function boot() {
         // Hide the form
         form.style.display = 'none';
 
-        // Build the error message with links
-        const message = errorData.message || t('errorUnavailable');
+        // Build the error message with links. The message and URL come from the
+        // API response, so escape the text and allow only http(s)/mailto links
+        // before they go into innerHTML.
+        const message = escapeHtml(errorData.message || t('errorUnavailable'));
         const ownerEmail = errorData.metadata?.owner_email;
-        const pricingUrl = errorData.metadata?.pricing_url;
+        const pricingUrl = safeUrl(errorData.metadata?.pricing_url);
 
         // Create custom error HTML (without inline event handlers for CSP compliance)
         errorEl.innerHTML = `
@@ -270,7 +303,7 @@ export function boot() {
                         </button>
                     ` : ''}
                     ${pricingUrl ? `
-                        <a href="${pricingUrl}"
+                        <a href="${escapeHtml(pricingUrl)}"
                            target="_blank"
                            rel="noopener noreferrer"
                            class="notedis-error-pricing-link"
@@ -394,7 +427,7 @@ export function boot() {
                 ${config.position.includes('right') ? 'right: 20px;' : 'left: 20px;'}
                 width: 56px;
                 height: 56px;
-                background: ${config.color};
+                background: ${safeColor(config.color)};
                 border-radius: 50%;
                 cursor: pointer;
                 box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
@@ -1060,8 +1093,8 @@ export function boot() {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         `;
 
-        overlay.style.setProperty('--ntd-accent', config.color);
-        overlay.style.setProperty('--ntd-accent-ink', readableInkOn(config.color));
+        overlay.style.setProperty('--ntd-accent', safeColor(config.color));
+        overlay.style.setProperty('--ntd-accent-ink', readableInkOn(safeColor(config.color)));
 
         overlay.innerHTML = `
             <div class="notedis-modal-content ntd-card" dir="${textDirection()}" lang="${language}" role="dialog" aria-modal="true" aria-labelledby="notedis-title">

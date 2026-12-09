@@ -39,7 +39,7 @@ export default [
   {
     // ES modules: the widget core, its entry, and extracted modules.
     files: ['src/**/*.js'],
-    ignores: ['src/widget-pins.js', 'src/widget-pins.entry.js', 'src/lang/**'],
+    ignores: ['src/widget-pins.js', 'src/lang/**'],
     languageOptions: {
       ecmaVersion: 2025, // import attributes: `with { type: 'json' }`
       sourceType: 'module',
@@ -52,7 +52,7 @@ export default [
   },
   {
     // The standalone pinned-comment IIFE and the generated language scripts.
-    files: ['src/widget-pins.js', 'src/widget-pins.entry.js', 'src/lang/**/*.js'],
+    files: ['src/widget-pins.js', 'src/lang/**/*.js'],
     languageOptions: {
       ecmaVersion: 2021,
       sourceType: 'script',

@@ -421,11 +421,16 @@
         const actions = document.createElement('div');
         actions.style.cssText = 'display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:10px;';
 
-        if (pin.ticket_url) {
+        // The ticket URL comes from the API; only follow an http(s) link so a
+        // javascript: or data: value can never become a clickable link.
+        const ticketUrl = typeof pin.ticket_url === 'string' && /^https?:/i.test(pin.ticket_url.trim())
+            ? pin.ticket_url.trim()
+            : '';
+        if (ticketUrl) {
             const link = document.createElement('a');
 
             link.id = 'notedis-pin-info-ticket';
-            link.href = pin.ticket_url;
+            link.href = ticketUrl;
             link.target = '_blank';
             link.rel = 'noopener';
             link.textContent = `${api.t('pinOpenTicket')} ↗`;

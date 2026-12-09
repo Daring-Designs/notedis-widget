@@ -11,7 +11,7 @@ const root = dirname(fileURLToPath(import.meta.url));
 
 const entries = {
   widget: { input: 'src/widget.entry.js', fileName: 'widget', name: 'NotedisWidget' },
-  pins: { input: 'src/widget-pins.entry.js', fileName: 'widget-pins', name: 'NotedisPins' },
+  pins: { input: 'src/widget-pins.js', fileName: 'widget-pins', name: 'NotedisPins' },
 };
 
 const selected = entries[process.env.NOTEDIS_ENTRY ?? 'widget'];
