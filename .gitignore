@@ -3,5 +3,4 @@
 /test-results
 /playwright-report
 composer.lock
-package-lock.json
 .DS_Store
