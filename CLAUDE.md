@@ -94,7 +94,13 @@ stale.
 
 ## Going public / releasing
 
-The package is published to npm (`@daringdesigns/notedis-widget`) and Packagist
-(`daringdesigns/notedis-widget`). Do not publish a new version or tag a release
-without the owner's go-ahead. Bump the version in `package.json`, update
-`CHANGELOG.md`, and tag `vX.Y.Z` to match.
+Land every change through a pull request against `main`; don't push to `main`
+directly. Include the rebuilt `dist/` and keep CI green.
+
+Publishing is maintainer-only — a contributor cannot publish, and should not try.
+Releases go to npm (`@daringdesigns/notedis-widget`) and Packagist
+(`daringdesigns/notedis-widget`), both owned by the maintainer, and are cut from
+a git tag. A PR should not bump the version or add a tag; the maintainer bumps
+`package.json`, updates `CHANGELOG.md`, and tags `vX.Y.Z` when cutting a release.
+Note new user-facing changes under an `## [Unreleased]` heading in the changelog
+so the maintainer can roll them into the next version.
