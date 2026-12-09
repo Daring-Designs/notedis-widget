@@ -1,0 +1,10 @@
+Notedis Widget bundles two third-party libraries, both under the MIT License:
+
+- UAParser.js v1.0.42 — Copyright (c) 2012-2025 Faisal Salman
+  https://github.com/faisalman/ua-parser-js
+  Shipped at dist/js/vendor/ua-parser.min.js
+
+- modern-screenshot v4.7.0 — MIT License
+  https://github.com/qq15725/modern-screenshot
+  Shipped at dist/js/vendor/modern-screenshot.js
+  Full license text: dist/js/vendor/modern-screenshot.LICENSE.txt

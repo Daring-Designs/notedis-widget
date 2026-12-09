@@ -1,0 +1,26 @@
+{
+    "name": "daringdesigns/notedis-widget",
+    "description": "The Notedis visual-feedback widget as a self-contained asset package. Ships the widget, its languages, pinned-comment mode, and the MIT-licensed ua-parser-js and modern-screenshot libraries, so a host serves them from its own domain and loads nothing from a third-party CDN.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "notedis",
+        "feedback",
+        "widget",
+        "annotation"
+    ],
+    "homepage": "https://notedis.com",
+    "authors": [
+        {
+            "name": "Daring Designs"
+        }
+    ],
+    "require": {
+        "php": ">=8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "Notedis\\Widget\\": "src-php/"
+        }
+    }
+}
