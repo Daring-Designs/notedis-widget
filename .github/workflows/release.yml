@@ -1,0 +1,70 @@
+name: Release
+
+# Publishes to npm (and refreshes Packagist) when a vX.Y.Z tag is pushed. Build
+# and test first, so a broken tag never publishes. Requires two repository
+# secrets:
+#   NPM_TOKEN       — an npm automation token for the daringdesigns account
+#   PACKAGIST_TOKEN — the Packagist API token (optional; the GitHub webhook can
+#                     update Packagist instead, in which case this is unused)
+# and the repository variable PACKAGIST_USERNAME (optional, defaults below).
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          registry-url: https://registry.npmjs.org
+          cache: npm
+
+      - run: npm ci
+
+      - name: Validate locales and lint
+        run: npm run check
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build and test
+        run: npm test
+
+      - name: Check the tag matches package.json
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          pkg="$(node -p "require('./package.json').version")"
+          if [ "$tag" != "$pkg" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package.json version $pkg"
+            exit 1
+          fi
+
+      - name: Publish to npm
+        run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Refresh Packagist
+        # Secrets can't be read in an `if:`, so gate on an env var set from the
+        # secret. Skips cleanly when PACKAGIST_TOKEN isn't configured (a GitHub
+        # webhook can refresh Packagist instead).
+        env:
+          PACKAGIST_TOKEN: ${{ secrets.PACKAGIST_TOKEN }}
+          PACKAGIST_USERNAME: ${{ vars.PACKAGIST_USERNAME || 'daringdesigns' }}
+        run: |
+          if [ -z "$PACKAGIST_TOKEN" ]; then
+            echo "PACKAGIST_TOKEN not set; relying on the GitHub webhook to refresh Packagist."
+            exit 0
+          fi
+          curl -sf -XPOST -H 'content-type:application/json' \
+            "https://packagist.org/api/update-package?username=${PACKAGIST_USERNAME}&apiToken=${PACKAGIST_TOKEN}" \
+            -d '{"repository":{"url":"https://github.com/Daring-Designs/notedis-widget"}}'

@@ -105,3 +105,12 @@ a git tag. A PR should not bump the version or add a tag; the maintainer bumps
 `package.json`, updates `CHANGELOG.md`, and tags `vX.Y.Z` when cutting a release.
 Note new user-facing changes under an `## [Unreleased]` heading in the changelog
 so the maintainer can roll them into the next version.
+
+## Releasing
+
+Pushing a `vX.Y.Z` tag runs `.github/workflows/release.yml`, which builds, tests,
+checks the tag matches `package.json`, publishes to npm, and refreshes Packagist.
+To cut a release: bump `package.json`, update `CHANGELOG.md`, commit, then
+`git tag vX.Y.Z && git push origin vX.Y.Z`. The workflow needs two repo secrets —
+`NPM_TOKEN` (npm automation token) and, optionally, `PACKAGIST_TOKEN` (otherwise a
+GitHub webhook can refresh Packagist instead).
