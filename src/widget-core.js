@@ -1,4 +1,6 @@
 import englishMessages from '../locales/en.json' with { type: 'json' };
+import { readableInkOn } from './modules/color.js';
+import { createBrowserInfo } from './modules/browser-info.js';
 
 export function boot() {
     'use strict';
@@ -114,18 +116,6 @@ export function boot() {
     }
 
     // Customers pick the accent colour, so choose dark or white text on it by its brightness.
-    function readableInkOn(color) {
-        const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(color).trim());
-
-        if (!hex) {
-            return '#ffffff';
-        }
-
-        const digits = hex[1].length === 3 ? hex[1].replace(/./g, '$&$&') : hex[1];
-        const [red, green, blue] = [0, 2, 4].map((offset) => parseInt(digits.slice(offset, offset + 2), 16));
-
-        return (red * 299 + green * 587 + blue * 114) / 1000 > 150 ? '#111827' : '#ffffff';
-    }
 
     /**
      * This script runs on customers' sites, so it stays out of their console
@@ -137,76 +127,7 @@ export function boot() {
         }
     }
 
-    // Mobile detection function
-    function isMobileDevice() {
-        return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
-            || window.innerWidth <= 768;
-    }
-
-    // Enhanced browser data comes from ua-parser-js (MIT). A host that bundles
-    // the widget pre-loads it, so window.UAParser is already set and nothing is
-    // fetched. Otherwise it loads from the host's own asset path, never a
-    // third-party CDN. getBrowserInfo() falls back to the raw user-agent string
-    // if it cannot load, so a host that ships neither still works.
-    function loadUAParser() {
-        return new Promise((resolve, reject) => {
-            if (window.UAParser) {
-                resolve(window.UAParser);
-                return;
-            }
-
-            const script = document.createElement('script');
-            script.src = config.uaParserUrl || `${config.assetBaseUrl}/js/vendor/ua-parser.min.js`;
-            script.onload = () => {
-                if (window.UAParser) {
-                    resolve(window.UAParser);
-                } else {
-                    reject(new Error('UAParser loaded but not available'));
-                }
-            };
-            script.onerror = () => reject(new Error('Failed to load UAParser'));
-            document.head.appendChild(script);
-        });
-    }
-
-    // Get enhanced browser information using ua-parser-js
-    async function getBrowserInfo() {
-        try {
-            const UAParser = await loadUAParser();
-            const parser = new UAParser();
-            const result = parser.getResult();
-
-            return {
-                browser: {
-                    name: result.browser.name || null,
-                    version: result.browser.version || null,
-                    major: result.browser.major || null
-                },
-                device: {
-                    model: result.device.model || null,
-                    type: result.device.type || null,
-                    vendor: result.device.vendor || null
-                },
-                os: {
-                    name: result.os.name || null,
-                    version: result.os.version || null
-                },
-                engine: {
-                    name: result.engine.name || null,
-                    version: result.engine.version || null
-                },
-                cpu: {
-                    architecture: result.cpu.architecture || null
-                }
-            };
-        } catch (error) {
-            debugLog('UAParser failed, falling back to basic user agent:', error.message);
-            // Fallback to basic user agent
-            return {
-                userAgent: navigator.userAgent
-            };
-        }
-    }
+    const { isMobileDevice, getBrowserInfo } = createBrowserInfo({ config, debugLog });
 
     // Prevent multiple instances
     if (window.notedisWidget) {
